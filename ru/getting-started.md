@@ -34,7 +34,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Первая сборка скачивает базовые образы и пакеты Python и Node и занимает несколько минут. Когда стек готов, `docker compose ps` показывает каждый сервис как `healthy`: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference` и `studio`. Одноразовые сервисы `storage-init`, `api-migrate` и `media-cache-init` завершаются, когда выполнят свою работу.
+Первая сборка скачивает базовые образы и пакеты Python и Node и занимает несколько минут. Когда стек готов, `docker compose ps` показывает каждый сервис как `healthy`: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference` и `studio`. Одноразовые сервисы `models-init`, `storage-init`, `api-migrate` и `media-cache-init` завершаются, когда выполнят свою работу.
 
 ## Создание учётной записи владельца
 
@@ -50,7 +50,7 @@ docker compose ps
 
 ## Добавление модели детекции
 
-Looksee поставляется без моделей. Модель — это каталог внутри `models/` в клоне репозитория с двумя файлами:
+На новой установке Compose скачивает **General objects (COCO)** — детектор D-FINE-S на 80 классов. Он появится в разделе **Models** в Studio. Если машина была без интернета, владелец может нажать **Download**. Чтобы использовать свою модель, поместите два её файла в каталог внутри `models/`.
 
 ```text
 models/
@@ -69,7 +69,7 @@ models/
 }
 ```
 
-Каталог `models/` монтируется в контейнеры API и инференса только для чтения, а API обнаруживает новый пакет модели при следующем запросе, так что перезапуск не нужен. Каждая метка становится типом события, например `HELMET_DETECTED`. Раздел [Модели](models.md) полностью описывает манифест и экспорт модели.
+API обнаруживает новый пакет при следующем запросе. Каждая метка становится типом события, например `HELMET_DETECTED`. Формат манифеста и экспорт описаны в разделе [Модели](models.md).
 
 ## Проверка стека
 
@@ -86,7 +86,7 @@ API отвечает `{"status":"ok"}`. Интерактивная докуме�
 docker compose logs -f studio api inference mediamtx   # follow logs
 docker compose stop                                    # stop, keep data
 docker compose up -d                                   # start again
-git pull && docker compose up -d --build               # upgrade
+git pull && docker compose up -d --build               # перед сменой основной версии см. deployment.md
 docker compose down -v                                 # remove everything, including data
 ```
 

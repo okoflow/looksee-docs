@@ -63,6 +63,16 @@ Errors return JSON with a `detail` message. Workflow graph errors add a stable `
 | Method and path | Description |
 | --- | --- |
 | `GET /models` | Discovered bundles: `id`, `name`, `classes` (`class_id`, `label`, `event_kind`), `recommended_confidence_threshold` |
+| `GET /models/library` | Library models, installation state, downloaded bytes, and last error. |
+| `POST /models/library/{model_id}/install` | Owner only. Starts a background download and returns `202`. |
+| `DELETE /models/{model_id}` | Owner only. Removes an installed bundle and returns `204`. A running download or a referencing workflow returns `409`. |
+
+### Retention
+
+| Method and path | Description |
+| --- | --- |
+| `GET /settings/retention` | Return the retention policy to a signed-in user. |
+| `PUT /settings/retention` | Owner only. Save `snapshots_days`, `alerts_days`, and `deliveries_days` (0–3650). |
 
 ### Workflows
 

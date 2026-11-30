@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+- Compose מתקין D-FINE-S COCO בהפעלה ראשונה. ב-Studio אפשר להוריד ולהסיר מודלים, ושירות ההסקה עובר למעבד אם המאיץ נכשל בפריים הבדיקה.
+- הבעלים מנהל את זמני השמירה ב-Studio. בהתקנות קיימות ברירת המחדל היא 30 ימים מהפעלת ה-API הראשונה. מעבר מ-PostgreSQL 18 ל-19 מצריך העברת נתונים. ראו [פריסה](deployment.md).
+- Studio משתמשת ב-Bun להתקנת תלויות ולהרצת סקריפטים. CI, הוקים של Git וסוכני קוד משתמשים באותן בדיקות.
+
+## [0.3.0] - 2026-11-28
+
+גרסה 0.3.0 הוסיפה זמני שמירה דרך משתני סביבה, עם שמירה ללא הגבלת זמן כברירת מחדל. היא הוסיפה אימות לפלטי ONNX ובדיקת טיפוסים ל-Python ועדכנה את אחסון RustFS המובנה ל-1.0.6.
+
 ## [0.2.0] - 2026-09-05
 
 שדרוג מ-0.1.0:
@@ -52,6 +60,7 @@
 - מוניטור חי עם ניגון WebRTC, שכבות-על של זיהויים ואזורים, פיד אירועים והיסטוריית התראות עם תמונות מצב.
 - מאגר אישורי גישה מוצפן, חשבון בעלים עם עוגיות סשן ופריסת Docker Compose עם PostgreSQL ו-Valkey.
 
-[Unreleased]: https://github.com/okoflow/looksee/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/okoflow/looksee/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/okoflow/looksee/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/okoflow/looksee/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/okoflow/looksee/releases/tag/v0.1.0

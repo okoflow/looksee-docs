@@ -6,6 +6,14 @@ Looksee의 릴리스 기록입니다. 버전은 시맨틱 버전 관리를 따�
 
 ## [Unreleased]
 
+- 처음 시작하면 Compose가 D-FINE-S COCO를 설치합니다. Studio에서 모델을 다운로드하거나 삭제할 수 있으며 가속기가 테스트 프레임 처리에 실패하면 추론 서비스가 CPU를 사용합니다.
+- 소유자가 Studio에서 보관 기간을 관리합니다. 기존 설치에도 새 API의 첫 실행부터 기본값 30일이 적용됩니다. PostgreSQL을 19로 업데이트하며 18에서 전환하려면 데이터베이스를 이전해야 합니다. [배포](deployment.md)를 참고하세요.
+- Studio가 의존성 설치와 스크립트 실행에 Bun을 사용합니다. CI, Git 훅, 코딩 에이전트가 저장소의 검사 도구를 공유합니다.
+
+## [0.3.0] - 2026-11-28
+
+0.3.0에서 환경 변수로 보관 기간을 설정할 수 있게 되었으며 기본값은 무기한이었습니다. ONNX 출력 검증과 Python 타입 검사를 추가하고 번들 RustFS 저장소를 1.0.6으로 업데이트했습니다.
+
 ## [0.2.0] - 2026-09-05
 
 0.1.0에서 업그레이드:
@@ -52,6 +60,7 @@ Looksee의 릴리스 기록입니다. 버전은 시맨틱 버전 관리를 따�
 - WebRTC 재생, 탐지와 구역 오버레이, 이벤트 피드, 스냅샷이 포함된 알림 기록을 갖춘 실시간 모니터.
 - 암호화된 자격 증명 저장소, 세션 쿠키를 사용하는 소유자 계정, PostgreSQL과 Valkey가 포함된 Docker Compose 배포.
 
-[Unreleased]: https://github.com/okoflow/looksee/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/okoflow/looksee/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/okoflow/looksee/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/okoflow/looksee/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/okoflow/looksee/releases/tag/v0.1.0

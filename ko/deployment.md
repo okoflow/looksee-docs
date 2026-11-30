@@ -117,12 +117,58 @@ docker run --rm -v looksee_storage_data:/data -v "$PWD":/backup alpine \
 
 ## 업그레이드
 
+> [!IMPORTANT]
+> PostgreSQL 18을 사용 중이거나 Looksee 0.3.0의 기존 기록을 보관하려면 새 API를 시작하기 전에 아래 단계를 따르세요.
+
 ```bash
-git pull
+git pull --ff-only
 docker compose up -d --build
 ```
 
 `api-migrate` 서비스가 API 시작 전에 데이터베이스 마이그레이션을 적용합니다. API, 추론 서비스, Studio, MediaMTX는 계약이 함께 바뀌므로 같은 버전으로 실행해야 합니다. 먼저 [변경 이력](changelog.md)을 읽으십시오. 릴리스가 `.env`에 필수 변수를 추가할 수 있으며, 그 변수 없이는 compose가 시작을 거부합니다. 이후 `docker compose ps`를 확인합니다.
+
+### PostgreSQL 18에서 19로 업그레이드
+
+현재 Looksee 커밋을 기록하고 데이터 쓰기를 중지합니다. 이전 버전의 코드에서 PostgreSQL 18만 시작한 뒤 소유자만 접근할 수 있는 덤프를 저장소 바깥에 저장하고 행 수를 기록합니다. 다음 명령은 컨테이너에 설정된 데이터베이스 이름과 계정을 사용합니다.
+
+```bash
+git rev-parse HEAD
+docker compose stop
+docker compose up -d --wait postgres
+umask 077
+docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../looksee-pg18.dump
+docker compose exec -T postgres pg_restore --list < ../looksee-pg18.dump > /dev/null
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
+docker compose stop postgres
+```
+
+덤프가 성공하면 코드를 업데이트합니다. `.env`의 `POSTGRES_VOLUME_NAME`을 `looksee_pg19_data`처럼 이 설치에서만 사용할 새 볼륨 이름으로 설정합니다. Compose 프로젝트 이름, 데이터베이스 이름, 계정 및 다른 볼륨은 기존 값을 사용합니다. 덤프를 복원하고 행 수를 비교한 다음 쓰기를 재개합니다.
+
+```bash
+git pull --ff-only
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../looksee-pg18.dump
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
+```
+
+검증이 끝날 때까지 PostgreSQL 18 볼륨과 덤프를 보관합니다. 쓰기를 재개하기 전에 롤백하려면 서비스를 중지하고 기록한 커밋과 원래 볼륨으로 돌아가 다시 시작합니다. 필요하면 아래에서 보관 기간을 설정한 뒤 전체 서비스를 시작하세요.
+
+### 업그레이드 시 보관 기간
+
+업그레이드한 API를 처음 시작하면 기본값에 따라 30일이 지난 스냅샷, 알림, 완료된 전달 기록이 삭제됩니다. 기존 `*_RETENTION_DAYS` 변수 세 개는 더 이상 적용되지 않습니다. 기존 기록을 보관하려면 PostgreSQL을 시작하고 API를 중지한 상태에서 마이그레이션 `0003`을 적용하세요. 예시는 세 범주를 모두 무기한 보관합니다. 개별 보관 기간을 유지하려면 기존 값을 넣으세요.
+
+```bash
+docker compose stop api
+docker compose up -d --wait postgres
+docker compose run --rm --build --no-deps api-migrate
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+INSERT INTO retention_settings (id, snapshots_days, alerts_days, deliveries_days)
+VALUES (1, 0, 0, 0)
+ON CONFLICT (id) DO NOTHING;
+SQL
+```
+
+이후 `docker compose up -d --build`로 전체 서비스를 시작합니다. 소유자는 **Settings → Retention**에서 각 기간을 변경할 수 있습니다.
 
 ## 네이티브 서비스
 

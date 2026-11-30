@@ -18,6 +18,7 @@ Looksee מוגדרת באמצעות משתני סביבה. עם Docker Compose �
 | `STORAGE_PORT` | `9000` | פורט המארח של ה-S3 API של האחסון, מאוגד ל-`127.0.0.1`. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `looksee` | משתמש ושם מסד הנתונים. |
 | `POSTGRES_PORT` | `5432` | פורט המארח של PostgreSQL, מאוגד ל-`127.0.0.1`. |
+| `POSTGRES_VOLUME_NAME` | לפי הפרויקט | שם volume חדש לשדרוג גרסה ראשית. ברירת המחדל היא ה-volume‏ `postgres_data` של פרויקט Compose הנוכחי. |
 | `REDIS_PORT` | `6379` | פורט המארח של Valkey, מאוגד ל-`127.0.0.1`. |
 | `REDIS_MAXMEMORY` | `512mb` | מגבלת הזיכרון של Valkey; מדיניות הפינוי היא `noeviction`. |
 | `MTX_RTSP_PORT` | `8554` | פורט RTSP. |
@@ -27,11 +28,15 @@ Looksee מוגדרת באמצעות משתני סביבה. עם Docker Compose �
 | `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | היכן MediaMTX מבקש אישור. שנו רק כשה-API רץ מחוץ ל-compose. |
 | `API_PORT` | `8000` | פורט המארח של ה-API. |
 | `WEB_PORT` | `3000` | פורט המארח של Studio. |
+| `DEFAULT_MODEL_URL` | ארכיון המהדורה | כתובת הארכיון עבור `models-init`. ערך ריק מבטל הורדה אוטומטית. |
+| `DEFAULT_MODEL_SHA256` | ערך מהמהדורה | ערך SHA-256 הצפוי של הארכיון. הגדירו אותו אם אתם מספקים כתובת משלכם. |
 | `INFERENCE_CPUS` | `4.0` | מגבלת ה-CPU של קונטיינר ההסקה; מגבילה גם את מספר החוטים של ONNX Runtime. |
 | `INFERENCE_MEMORY` | `4g` | מגבלת הזיכרון של קונטיינר ההסקה. |
 | `REGISTRY`, `TAG` | `looksee`, `latest` | קידומת שם האימג' והתג של שלושת אימג'י היישום. |
 
 גם שאר השירותים מוגבלים: `api` 2 מעבדים ו-1 GB, `postgres` 2 מעבדים ו-2 GB, `mediamtx` 2 מעבדים ו-1 GB, `storage` 2 מעבדים ו-1 GB, `redis` מעבד אחד ו-768 MB, `studio` מעבד אחד ו-512 MB. ערכו את `compose.yaml` או הוסיפו קובץ override כדי לשנותם.
+
+הבעלים קובע ב-**Settings → Retention** כמה ימים לשמור תמונות מצב, התראות ומשלוחי הודעות שהסתיימו. לכל סוג אפשר לבחור 0–3650 ימים. ברירת המחדל היא 30 ימים, והערך `0` שומר את הנתונים ללא הגבלה. משלוחים ממתינים נשמרים. לפני שדרוג התקנה קיימת קראו את [מדריך הפריסה](deployment.md).
 
 ## API
 
@@ -50,6 +55,7 @@ Looksee מוגדרת באמצעות משתני סביבה. עם Docker Compose �
 | `EVENT_COOLDOWN_SECONDS` | `2` | המרווח המזערי בין שתי הודעות `event` מאותו סוג באותה מצלמה בפיד החי. `0` מבטל את זמן הצינון. הגרף מקבל כל אירוע. |
 | `EVENT_TIMEZONE` | `UTC` | אזור הזמן למסנן Schedule, שם IANA כמו `Europe/Berlin`. |
 | `RECONCILE_INTERVAL_SECONDS` | `30` | באיזו תכיפות ה-API מפרסם מחדש את מצב המצלמות הרצוי ומנסה שוב מצלמות שנכשלו. |
+| `RETENTION_INTERVAL_SECONDS` | `3600` | שניות בין פעולות ניקוי. הניקוי הראשון מתבצע עם הפעלת ה-API. |
 | `CONSUMER_GROUP` | `api-workers` | קבוצת הצרכנים של זרם Valkey לפריימי זיהוי. |
 | `S3_ENDPOINT_URL`, `S3_BUCKET` | `http://storage:9000`, `looksee` | ספריית הנכסים למצלמות File. compose מכוון אותם לאחסון המובנה; הגדירו את שניהם כדי להשתמש ב-bucket חיצוני תואם S3. בהרצה מקומית שניהם חייבים להיות מוגדרים כדי להפעיל את הספרייה. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `looksee`, `STORAGE_PASSWORD` | פרטי הגישה לספריית הנכסים. |
@@ -109,6 +115,6 @@ Studio קורא את התצורה שלו בשרת בכל בקשה ומעביר �
 | `api_snapshots`   | api            | קובצי JPEG של תמונות מצב                                        |
 | `api_keys`        | api            | הקובץ `secret.key` שנוצר                                        |
 | `media-cache`     | api, mediamtx  | קובצי וידאו במטמון למצלמות File                                 |
-| `./models` (bind) | api, inference | חבילות מודלים, לקריאה בלבד                                      |
+| `./models` (bind) | models-init, api, inference | חבילות מודלים. ה-API כותב ושירות ההסקה קורא. |
 
 `postgres_data`, `api_keys` ו-`storage_data` מחזיקים את המצב שכדאי לגבות; בלי הסוד, אי אפשר לפענח אישורי גישה שמורים וכל סשן מנותק. [פריסה](deployment.md#גיבויים) מתאר שגרת גיבוי.

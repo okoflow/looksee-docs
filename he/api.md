@@ -63,6 +63,16 @@ curl -b cookies.txt http://127.0.0.1:8000/workflows
 | שיטה ונתיב | תיאור |
 | --- | --- |
 | `GET /models` | החבילות שהתגלו: `id`, `name`, `classes` (`class_id`, `label`, `event_kind`), `recommended_confidence_threshold` |
+| `GET /models/library` | מודלים זמינים, מצב ההתקנה, מספר הבתים שהורדו והשגיאה האחרונה. |
+| `POST /models/library/{model_id}/install` | לבעלים בלבד. מתחיל הורדה ברקע ומחזיר `202`. |
+| `DELETE /models/{model_id}` | לבעלים בלבד. מסיר חבילה מותקנת ומחזיר `204`. אם יש הורדה פעילה או תהליך עבודה שמשתמש במודל, מתקבל `409`. |
+
+### זמני שמירה
+
+| שיטה ונתיב | תיאור |
+| --- | --- |
+| `GET /settings/retention` | מחזיר את זמני השמירה למשתמש מחובר. |
+| `PUT /settings/retention` | לבעלים בלבד. שומר את `snapshots_days`,‏ `alerts_days` ו-`deliveries_days` (0–3650). |
 
 ### תהליכי עבודה
 

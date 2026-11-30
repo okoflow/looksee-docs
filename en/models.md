@@ -18,7 +18,7 @@ models/
 
 The directory name is the model id. It may contain lowercase letters, digits, `-`, and `_`, up to 64 characters. Bundles are treated as immutable: replace a model by adding a new directory rather than overwriting files in place, because running workers keep the version they loaded.
 
-`models/` is bind-mounted read-only into the `api` and `inference` containers. A new bundle appears in Studio on the next request; no restart is required. Model files are excluded from the repository by `.gitignore`.
+The owner can download, retry, or remove models in **Models**. The page also lists hand-added bundles. Removal names any workflows that still reference the model and waits until those references are removed. The API writes to `./models`, and inference mounts it read-only. On startup `models-init` assigns the host directory and its contents to UID/GID `1000:1000`.
 
 ## Manifest
 
@@ -76,7 +76,7 @@ To export a D-FINE checkpoint, use the export tooling of the [D-FINE repository]
 
 ## Execution providers
 
-ONNX Runtime picks the first available provider in this order: CUDA, CoreML, CPU. The published inference image contains the CPU build. For NVIDIA GPUs, build the image with the `gpu` extra as described in [Deployment](deployment.md#gpu-inference).
+ONNX Runtime picks the first available provider in this order: CUDA, CoreML, CPU. The published inference image contains the CPU build. For NVIDIA GPUs, build the image with the `gpu` extra as described in [Deployment](deployment.md#gpu-inference). When an accelerator cannot open a supported model or process a test frame, inference reopens it on CPU.
 
 In a container with a CPU quota, the inference service caps ONNX Runtime's thread count to the quota so several workers do not oversubscribe the host. `INFERENCE_CPUS` in `.env` sets that quota.
 
@@ -91,4 +91,4 @@ Guidance for the two Detect settings:
 
 ## Where to get models
 
-Looksee ships without models, and the repository does not host any. Train or fine-tune a D-FINE model on your classes, export it as described above, and write a manifest for it. A bundle is a plain directory, so it can be copied between machines or kept in your own storage.
+The library currently offers **General objects (COCO)**. Compose installs it when `models/` contains no bundle, verifies the SHA-256, and starts offline if the download fails. Set `DEFAULT_MODEL_URL=` before startup to keep an empty library, including after removing the last model. For other classes, export a D-FINE model and add the bundle described above.
