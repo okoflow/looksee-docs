@@ -117,12 +117,58 @@ docker run --rm -v looksee_storage_data:/data -v "$PWD":/backup alpine \
 
 ## שדרוגים
 
+> [!IMPORTANT]
+> בהתקנה עם PostgreSQL 18 או בשדרוג מ-Looksee 0.3.0 עם נתונים שברצונכם לשמור, בצעו את השלבים שבהמשך לפני הפעלת ה-API החדש.
+
 ```bash
-git pull
+git pull --ff-only
 docker compose up -d --build
 ```
 
 השירות `api-migrate` מחיל מיגרציות של מסד הנתונים לפני שה-API מופעל, וה-API, שירות ההסקה, Studio ו-MediaMTX חייבים לרוץ באותה גרסה מכיוון שהחוזים שלהם משתנים יחד. קראו קודם את [יומן השינויים](changelog.md): גרסה עשויה להוסיף משתנה נדרש ל-`.env`, שבלעדיו compose מסרב לעלות. בדקו את `docker compose ps` לאחר מכן.
+
+### מעבר מ-PostgreSQL 18 ל-19
+
+רשמו את מזהה הקומיט הנוכחי של Looksee ועצרו את הכותבים למסד. בעותק הקוד הישן הפעילו רק את PostgreSQL 18, שמרו גיבוי פרטי מחוץ למאגר ורשמו את מספר הרשומות. הפקודות משתמשות בשם המסד והמשתמש של הקונטיינר.
+
+```bash
+git rev-parse HEAD
+docker compose stop
+docker compose up -d --wait postgres
+umask 077
+docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../looksee-pg18.dump
+docker compose exec -T postgres pg_restore --list < ../looksee-pg18.dump > /dev/null
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
+docker compose stop postgres
+```
+
+לאחר שהגיבוי הושלם, עדכנו את עותק הקוד. הגדירו ב-`.env` את `POSTGRES_VOLUME_NAME` לשם volume חדש ופנוי וייחודי להתקנה, למשל `looksee_pg19_data`. שמרו על אותו שם לפרויקט, למסד ולמשתמש ועל שאר ה-volumes. שחזרו את הגיבוי והשוו את ספירת הרשומות לפני חידוש הכתיבה.
+
+```bash
+git pull --ff-only
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../looksee-pg18.dump
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
+```
+
+שמרו את ה-volume של PostgreSQL 18 ואת הגיבוי עד לסיום הבדיקה. לחזרה לגרסה הקודמת לפני חידוש הכתיבה, עצרו את השירותים, חזרו לקומיט שרשמתם ול-volume המקורי והפעילו אותם. במידת הצורך הגדירו את זמני השמירה לפי ההוראות הבאות, ואז הפעילו את כל השירותים.
+
+### זמני שמירה בעת שדרוג
+
+לאחר השדרוג, הניקוי הראשון עם הפעלת ה-API מוחק כברירת מחדל תמונות מצב, התראות ומשלוחים שהסתיימו לפני יותר מ-30 ימים. שלושת המשתנים הישנים `*_RETENTION_DAYS` כבר אינם נקראים. כדי לשמור נתונים ישנים, הפעילו את PostgreSQL והשאירו את ה-API כבוי בעת החלת מיגרציה `0003`. הדוגמה שומרת את כל שלושת הסוגים ללא הגבלת זמן. למדיניות אחרת הציבו את הערכים הקודמים.
+
+```bash
+docker compose stop api
+docker compose up -d --wait postgres
+docker compose run --rm --build --no-deps api-migrate
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+INSERT INTO retention_settings (id, snapshots_days, alerts_days, deliveries_days)
+VALUES (1, 0, 0, 0)
+ON CONFLICT (id) DO NOTHING;
+SQL
+```
+
+לאחר מכן הפעילו את השירותים באמצעות `docker compose up -d --build`. הבעלים יכול לשנות כל תקופה ב-**Settings → Retention**.
 
 ## שירותים מקומיים
 

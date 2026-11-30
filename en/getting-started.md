@@ -34,7 +34,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-The first build downloads base images and Python and Node packages and takes a few minutes. `docker compose ps` shows every service as `healthy` once the stack is ready: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference`, and `studio`. The one-shot `storage-init`, `api-migrate`, and `media-cache-init` services exit after they finish.
+The first build downloads base images and Python and Node packages and takes a few minutes. `docker compose ps` shows every service as `healthy` once the stack is ready: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference`, and `studio`. The one-shot `models-init`, `storage-init`, `api-migrate`, and `media-cache-init` services exit after they finish.
 
 ## Create the owner account
 
@@ -49,7 +49,7 @@ Open `http://<WEBRTC_HOST_IP>:3000`. Studio redirects to the setup page while no
 
 ## Add a detection model
 
-Looksee ships without models. A model is a directory under `models/` in the repository checkout with two files:
+On a fresh installation, Compose downloads **General objects (COCO)**, a D-FINE-S detector for 80 classes. Open **Models** in Studio to see it. If the machine was offline, the owner can choose **Download** there. To use a custom detector, place its two files in a directory under `models/`.
 
 ```text
 models/
@@ -68,7 +68,7 @@ models/
 }
 ```
 
-The `models/` directory is mounted read-only into the API and inference containers, and the API discovers a new bundle on the next request, so no restart is needed. Each label becomes an event kind such as `HELMET_DETECTED`. [Models](models.md) describes the manifest in full and how to export a model.
+The API discovers a new bundle on the next request. Each label becomes an event kind such as `HELMET_DETECTED`. See [Models](models.md) for the manifest and export format.
 
 ## Check the stack
 
@@ -85,7 +85,7 @@ The API answers `{"status":"ok"}`. Interactive API documentation is served at `h
 docker compose logs -f studio api inference mediamtx   # follow logs
 docker compose stop                                    # stop, keep data
 docker compose up -d                                   # start again
-git pull && docker compose up -d --build               # upgrade
+git pull && docker compose up -d --build               # see deployment.md before a major upgrade
 docker compose down -v                                 # remove everything, including data
 ```
 

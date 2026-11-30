@@ -117,12 +117,58 @@ docker run --rm -v looksee_storage_data:/data -v "$PWD":/backup alpine \
 
 ## Обновления
 
+> [!IMPORTANT]
+> Если у вас PostgreSQL 18 или вы обновляете Looksee 0.3.0 и хотите сохранить архив, выполните инструкции ниже до запуска нового API.
+
 ```bash
-git pull
+git pull --ff-only
 docker compose up -d --build
 ```
 
 Сервис `api-migrate` применяет миграции базы данных до запуска API, а API, сервис инференса, Studio и MediaMTX должны работать одной версии, потому что их контракты меняются вместе. Сначала прочитайте [историю изменений](changelog.md): выпуск может добавить обязательную переменную в `.env`, без которой compose не запустится. После обновления проверьте `docker compose ps`.
+
+### Переход с PostgreSQL 18 на 19
+
+Запишите текущий коммит Looksee и остановите запись в базу. На старой версии проекта запустите только PostgreSQL 18, сохраните дамп за пределами репозитория с доступом для владельца и запишите число строк. Команды берут имя базы и пользователя из контейнера.
+
+```bash
+git rev-parse HEAD
+docker compose stop
+docker compose up -d --wait postgres
+umask 077
+docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../looksee-pg18.dump
+docker compose exec -T postgres pg_restore --list < ../looksee-pg18.dump > /dev/null
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
+docker compose stop postgres
+```
+
+После успешного создания дампа обновите репозиторий. В `.env` задайте `POSTGRES_VOLUME_NAME` — новое, ещё не занятое имя тома для этой установки, например `looksee_pg19_data`. Сохраните прежними имя Compose-проекта, базу, пользователя и остальные тома. Восстановите дамп и сверьте число строк до возобновления записи.
+
+```bash
+git pull --ff-only
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../looksee-pg18.dump
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
+```
+
+Сохраните том PostgreSQL 18 и дамп до окончания проверки. Для отката до возобновления записи остановите стек, вернитесь на записанный коммит, подключите исходный том и запустите прежнюю версию. При необходимости задайте сроки хранения по инструкции ниже, затем запустите все сервисы.
+
+### Сроки хранения при обновлении
+
+После этого обновления первая очистка при запуске API по умолчанию удаляет снимки, оповещения и завершённые доставки старше 30 дней. Старые переменные `*_RETENTION_DAYS` больше не применяются. Чтобы сохранить архив, запустите PostgreSQL и примените миграцию `0003` при остановленном API. Пример сохраняет все три категории бессрочно. Для прежних индивидуальных сроков подставьте свои значения.
+
+```bash
+docker compose stop api
+docker compose up -d --wait postgres
+docker compose run --rm --build --no-deps api-migrate
+docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+INSERT INTO retention_settings (id, snapshots_days, alerts_days, deliveries_days)
+VALUES (1, 0, 0, 0)
+ON CONFLICT (id) DO NOTHING;
+SQL
+```
+
+Затем запустите стек командой `docker compose up -d --build`. Владелец может изменить каждый срок в **Settings → Retention**.
 
 ## Нативные сервисы
 

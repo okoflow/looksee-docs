@@ -18,6 +18,7 @@ Looksee는 환경 변수로 구성합니다. Docker Compose에서는 `compose.ya
 | `STORAGE_PORT` | `9000` | 저장소 S3 API의 호스트 포트. `127.0.0.1`에 바인딩. |
 | `POSTGRES_USER`, `POSTGRES_DB` | `looksee` | 데이터베이스 사용자와 이름. |
 | `POSTGRES_PORT` | `5432` | PostgreSQL의 호스트 포트. `127.0.0.1`에 바인딩. |
+| `POSTGRES_VOLUME_NAME` | 프로젝트별 | 메이저 버전 업그레이드에 사용할 새 볼륨 이름. 기본값은 현재 Compose 프로젝트의 `postgres_data` 볼륨입니다. |
 | `REDIS_PORT` | `6379` | Valkey의 호스트 포트. `127.0.0.1`에 바인딩. |
 | `REDIS_MAXMEMORY` | `512mb` | Valkey 메모리 제한. 제거 정책은 `noeviction`. |
 | `MTX_RTSP_PORT` | `8554` | RTSP 포트. |
@@ -27,11 +28,15 @@ Looksee는 환경 변수로 구성합니다. Docker Compose에서는 `compose.ya
 | `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | MediaMTX가 허가를 묻는 주소. API가 compose 밖에서 실행될 때만 바꿉니다. |
 | `API_PORT` | `8000` | API의 호스트 포트. |
 | `WEB_PORT` | `3000` | Studio의 호스트 포트. |
+| `DEFAULT_MODEL_URL` | 릴리스 아카이브 | `models-init`가 받는 아카이브 URL. 빈 값은 자동 다운로드를 끕니다. |
+| `DEFAULT_MODEL_SHA256` | 릴리스 체크섬 | 아카이브 검증에 사용하는 SHA-256. 사용자 지정 URL과 함께 설정합니다. |
 | `INFERENCE_CPUS` | `4.0` | 추론 컨테이너의 CPU 제한. ONNX Runtime 스레드 수도 이에 맞춰 제한됩니다. |
 | `INFERENCE_MEMORY` | `4g` | 추론 컨테이너의 메모리 제한. |
 | `REGISTRY`, `TAG` | `looksee`, `latest` | 세 애플리케이션 이미지의 이름 접두사와 태그. |
 
 다른 서비스에도 제한이 있습니다. `api`는 CPU 2개와 1 GB, `postgres`는 CPU 2개와 2 GB, `mediamtx`는 CPU 2개와 1 GB, `storage`는 CPU 2개와 1 GB, `redis`는 CPU 1개와 768 MB, `studio`는 CPU 1개와 512 MB입니다. 바꾸려면 `compose.yaml`을 편집하거나 override 파일을 추가합니다.
+
+소유자는 **Settings → Retention**에서 스냅샷, 알림, 완료된 알림 전달 기록의 보관 기간을 각각 0~3650일로 정합니다. 기본값은 30일이며 `0`은 무기한 보관합니다. 대기 중인 전달은 유지됩니다. 기존 설치를 업그레이드할 때는 [배포](deployment.md)를 먼저 확인하세요.
 
 ## API
 
@@ -50,6 +55,7 @@ Looksee는 환경 변수로 구성합니다. Docker Compose에서는 `compose.ya
 | `EVENT_COOLDOWN_SECONDS` | `2` | 실시간 피드에서 같은 카메라의 같은 종류 `event` 메시지 두 개 사이의 최소 간격. `0`은 재알림 대기 시간을 비활성화합니다. 그래프는 모든 이벤트를 받습니다. |
 | `EVENT_TIMEZONE` | `UTC` | Schedule 필터의 시간대. `Europe/Berlin` 같은 IANA 이름. |
 | `RECONCILE_INTERVAL_SECONDS` | `30` | API가 원하는 카메라 상태를 다시 전파하고 실패한 카메라를 재시도하는 주기. |
+| `RETENTION_INTERVAL_SECONDS` | `3600` | 정리 주기(초). 첫 정리는 API 시작 시 실행됩니다. |
 | `CONSUMER_GROUP` | `api-workers` | 탐지 프레임을 위한 Valkey 스트림 컨슈머 그룹. |
 | `S3_ENDPOINT_URL`, `S3_BUCKET` | `http://storage:9000`, `looksee` | File 카메라용 자산 라이브러리. compose는 내장 저장소를 가리키게 합니다. 외부 S3 호환 버킷을 쓰려면 둘 다 설정합니다. 네이티브 실행에서는 둘 다 설정해야 라이브러리가 활성화됩니다. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `looksee`, `STORAGE_PASSWORD` | 자산 라이브러리 자격 증명. |
@@ -109,6 +115,6 @@ Studio는 요청마다 서버에서 구성을 읽고 공개 부분을 브라우�
 | `api_snapshots`    | api            | 스냅샷 JPEG 파일                                          |
 | `api_keys`         | api            | 생성된 `secret.key`                                       |
 | `media-cache`      | api, mediamtx  | File 카메라용으로 캐시된 비디오 파일                      |
-| `./models`(바인드) | api, inference | 모델 번들, 읽기 전용                                      |
+| `./models`(바인드) | models-init, api, inference | 모델 번들. API는 쓰기, 추론 서비스는 읽기 권한을 가집니다. |
 
 `postgres_data`, `api_keys`, `storage_data`가 백업할 가치가 있는 상태를 담습니다. 시크릿이 없으면 저장된 자격 증명을 해독할 수 없고 모든 세션이 로그아웃됩니다. [배포](deployment.md#백업)에서 백업 절차를 설명합니다.

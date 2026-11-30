@@ -34,7 +34,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-הבנייה הראשונה מורידה אימג'ים בסיסיים וחבילות Python ו-Node ונמשכת כמה דקות. `docker compose ps` מציג כל שירות במצב `healthy` כשהסטאק מוכן: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference` ו-`studio`. השירותים החד-פעמיים `storage-init`, `api-migrate` ו-`media-cache-init` מסתיימים אחרי שהם משלימים את עבודתם.
+הבנייה הראשונה מורידה אימג'ים בסיסיים וחבילות Python ו-Node ונמשכת כמה דקות. `docker compose ps` מציג כל שירות במצב `healthy` כשהסטאק מוכן: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference` ו-`studio`. השירותים החד-פעמיים `models-init`, `storage-init`, `api-migrate` ו-`media-cache-init` מסתיימים אחרי שהם משלימים את עבודתם.
 
 ## יצירת חשבון הבעלים
 
@@ -47,7 +47,7 @@ docker compose ps
 
 ## הוספת מודל זיהוי
 
-Looksee מסופקת בלי מודלים. מודל הוא ספרייה תחת `models/` בעותק המאגר עם שני קבצים:
+בהתקנה חדשה Compose מוריד את **General objects (COCO)**, מודל D-FINE-S לזיהוי 80 מחלקות. הוא מופיע במסך **Models** ב-Studio. אם המכונה הייתה מנותקת, הבעלים יכול לבחור **Download**. כדי להשתמש במודל מותאם, שמרו את שני הקבצים שלו בתיקייה תחת `models/`.
 
 ```text
 models/
@@ -66,7 +66,7 @@ models/
 }
 ```
 
-הספרייה `models/` מחוברת (mount) לקריאה בלבד לקונטיינרים של ה-API ושל ההסקה, וה-API מגלה חבילה חדשה בבקשה הבאה, כך שאין צורך באתחול מחדש. כל תווית הופכת לסוג אירוע כמו `HELMET_DETECTED`. [מודלים](models.md) מתאר את המניפסט במלואו ואת דרך ייצוא המודל.
+ה-API מגלה חבילה חדשה בבקשה הבאה. כל תווית הופכת לסוג אירוע, למשל `HELMET_DETECTED`. פורמט המניפסט והייצוא מתוארים ב[מודלים](models.md).
 
 ## בדיקת הסטאק
 
@@ -83,7 +83,7 @@ docker compose logs -f api inference
 docker compose logs -f studio api inference mediamtx   # follow logs
 docker compose stop                                    # stop, keep data
 docker compose up -d                                   # start again
-git pull && docker compose up -d --build               # upgrade
+git pull && docker compose up -d --build               # לפני שדרוג גרסה ראשית עיינו ב-deployment.md
 docker compose down -v                                 # remove everything, including data
 ```
 

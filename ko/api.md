@@ -63,6 +63,16 @@ curl -b cookies.txt http://127.0.0.1:8000/workflows
 | 메서드와 경로 | 설명 |
 | --- | --- |
 | `GET /models` | 발견된 모델 번들: `id`, `name`, `classes`(`class_id`, `label`, `event_kind`), `recommended_confidence_threshold` |
+| `GET /models/library` | 라이브러리 모델, 설치 상태, 다운로드한 바이트 수, 마지막 오류. |
+| `POST /models/library/{model_id}/install` | 소유자 전용. 백그라운드 다운로드를 시작하고 `202`를 반환합니다. |
+| `DELETE /models/{model_id}` | 소유자 전용. 설치된 번들을 삭제하고 `204`를 반환합니다. 다운로드 중이거나 참조하는 워크플로가 있으면 `409`를 반환합니다. |
+
+### 보관 기간
+
+| 메서드와 경로 | 설명 |
+| --- | --- |
+| `GET /settings/retention` | 로그인한 사용자에게 현재 보관 정책을 반환합니다. |
+| `PUT /settings/retention` | 소유자 전용. `snapshots_days`, `alerts_days`, `deliveries_days`(0~3650)를 저장합니다. |
 
 ### 워크플로
 

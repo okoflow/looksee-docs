@@ -6,6 +6,14 @@ Release history of Looksee. Versions follow semantic versioning, and dates are r
 
 ## [Unreleased]
 
+- Compose installs D-FINE-S COCO on first startup. Studio can download or remove models, and inference falls back to CPU when an accelerator fails its test frame.
+- The owner manages retention in Studio. Existing installations default to 30 days at the first API startup. PostgreSQL moves to 19 and requires a database migration from 18. See [Deployment](deployment.md) before upgrading.
+- Studio uses Bun for dependencies and scripts. CI, Git hooks, and coding agents share the repository checks.
+
+## [0.3.0] - 2026-11-28
+
+0.3.0 introduced optional evidence retention through environment variables, defaulting to unlimited. The release also validated ONNX outputs, added Python type checks, and updated the bundled RustFS storage to 1.0.6.
+
 ## [0.2.0] - 2026-09-05
 
 Upgrading from 0.1.0:
@@ -52,6 +60,7 @@ First release.
 - Live monitor with WebRTC playback, detection and zone overlays, an event feed, and alert history with snapshots.
 - Encrypted credential store, owner account with session cookies, and a Docker Compose deployment with PostgreSQL and Valkey.
 
-[Unreleased]: https://github.com/okoflow/looksee/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/okoflow/looksee/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/okoflow/looksee/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/okoflow/looksee/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/okoflow/looksee/releases/tag/v0.1.0
