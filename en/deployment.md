@@ -53,7 +53,7 @@ docker compose up -d
 
 ## GPU inference
 
-The published inference image runs models on the CPU. ONNX Runtime prefers CUDA when it is available, and the `looksee-inference` package has a `gpu` extra that installs `onnxruntime-gpu` instead of `onnxruntime`. The Dockerfile exposes two build arguments for this:
+The inference image built by Compose runs models on the CPU. ONNX Runtime prefers CUDA when it is available, and the `looksee-inference` package has a `gpu` extra that installs `onnxruntime-gpu` instead of `onnxruntime`. The Dockerfile exposes two build arguments for this:
 
 | Argument | Default | Purpose |
 | --- | --- | --- |
@@ -96,70 +96,81 @@ Raise `INFERENCE_CPUS` and `INFERENCE_MEMORY` as cameras are added. The API, Pos
 
 ## Backups
 
-State lives in three volumes worth backing up: `postgres_data`, `api_keys`, and `storage_data` with the uploaded videos, plus `api_snapshots` if you keep evidence images. Compose prefixes volume names with the project name, `looksee` by default.
+From the deployed checkout, stop writers and make a backup outside the repository. `pg_dump` uses the database and role configured in the running PostgreSQL container. `docker compose cp` reads the signing key and uploaded videos from this project's stopped service containers. Run the steps in the same shell and keep the directory printed at the end.
 
 ```bash
-# Database
-docker compose exec -T postgres pg_dump -U looksee looksee > looksee.sql
-
-# Signing and encryption secret, and snapshots
-docker run --rm -v looksee_api_keys:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_keys.tgz -C /data .
-docker run --rm -v looksee_api_snapshots:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_snapshots.tgz -C /data .
-
-# Uploaded videos
-docker run --rm -v looksee_storage_data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/storage_data.tgz -C /data .
+umask 077
+backup_dir=$(mktemp -d ../looksee-backup.XXXXXXXX)
+docker compose stop
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$backup_dir/looksee.dump"
+docker compose exec -T postgres pg_restore --list < "$backup_dir/looksee.dump" > /dev/null
+docker compose cp -a api:/data/keys/. - > "$backup_dir/api_keys.tar"
+docker compose cp -a storage:/data/. - > "$backup_dir/storage_data.tar"
+printf '%s\n' "$backup_dir"
 ```
 
-Restore into a fresh stack by starting `postgres` alone, loading the dump with `psql`, extracting the archives into the volumes the same way, and then starting the rest. Setting `SECRET_KEY` in `.env` instead of relying on the generated file makes the key part of your configuration backup.
+To include evidence images, also archive the snapshots volume before restarting the API.
+
+```bash
+docker compose cp -a api:/data/snapshots/. - > "$backup_dir/api_snapshots.tar"
+```
+
+Keep a private copy of `.env` and any custom bundles in `models/` with the backup. For external S3 storage, back up the bucket separately. After a routine backup, resume the same release with `docker compose up -d`. For an upgrade, leave the application stopped and follow the instructions below.
+
+To restore into a fresh installation, use the saved configuration and database role. Set `backup_dir` to the backup directory. Create the destination service containers and load the archives before starting the application.
+
+```bash
+docker compose create --build api storage
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
+docker compose cp -a - api:/data/keys < "$backup_dir/api_keys.tar"
+docker compose cp -a - storage:/data < "$backup_dir/storage_data.tar"
+if [ -f "$backup_dir/api_snapshots.tar" ]; then
+  docker compose cp -a - api:/data/snapshots < "$backup_dir/api_snapshots.tar"
+fi
+```
+
+Start the restored release with `docker compose up -d`. If the restore is part of an upgrade from 0.3.0, complete the retention step below first.
 
 ## Upgrades
 
-> [!IMPORTANT]
-> For an installation on PostgreSQL 18, or an upgrade from Looksee 0.3.0 with evidence to keep, follow the steps below before starting the new API.
+Read the [changelog](changelog.md) and [make a backup](#backups) from the old checkout. Leave the API stopped and PostgreSQL running. Upgrade the API, inference and Studio from the same Looksee tag. Compose pins MediaMTX to its own compatible upstream version.
+
+Save the old commit, record the user and workflow counts, and stop PostgreSQL. Continue only after the backup and these commands succeed.
 
 ```bash
-git pull --ff-only
-docker compose up -d --build
-```
-
-The `api-migrate` service applies database migrations before the API starts, and the API, the inference service, Studio, and MediaMTX must run the same version because their contracts change together. Read the [changelog](changelog.md) first: a release can add a required variable to `.env`, without which compose refuses to start. Check `docker compose ps` afterwards.
-
-### PostgreSQL 18 to 19
-
-Record the current Looksee commit and stop writers. With the old checkout, start only PostgreSQL 18, save a private dump outside the checkout, and record the counts. The commands use the database and role from the running container.
-
-```bash
-git rev-parse HEAD
-docker compose stop
-docker compose up -d --wait postgres
-umask 077
-docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../looksee-pg18.dump
-docker compose exec -T postgres pg_restore --list < ../looksee-pg18.dump > /dev/null
+git rev-parse HEAD > "$backup_dir/looksee-commit"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 docker compose stop postgres
 ```
 
-After the dump succeeds, update the checkout. Set `POSTGRES_VOLUME_NAME` in `.env` to a new, unused volume name unique to this installation, for example `looksee_pg19_data`. Keep the same project name, database name, user, and other volumes. Restore the dump and compare the counts before allowing writes.
+Switch the checkout to the 0.4.0 release.
 
 ```bash
-git pull --ff-only
+git fetch --tags origin
+git switch --detach v0.4.0
+```
+
+### PostgreSQL 18 to 19
+
+If the installation already uses PostgreSQL 19, keep its current volume, run `docker compose up -d --wait postgres`, and continue with retention.
+
+For PostgreSQL 18, set `POSTGRES_VOLUME_NAME` in `.env` to a new, unused volume unique to this installation, for example `looksee_pg19_data`. Keep the previous Compose project name, database role, database name, and other volumes. Start only PostgreSQL 19, restore the dump and compare the counts with the values recorded on 18.
+
+```bash
 docker compose up -d --wait postgres
-docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../looksee-pg18.dump
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 ```
 
-Keep the PostgreSQL 18 volume and dump until verification is complete. To roll back before accepting new writes, stop the stack, switch back to the recorded checkout and the original volume, and start it. Apply the retention step below if needed, then start all services.
+Keep the original PostgreSQL 18 volume and the dump. To roll back before accepting new writes, stop the stack, return to the commit saved in `looksee-commit`, restore the previous volume setting in `.env`, and start the old stack.
 
 ### Retention on upgrade
 
-Starting with this update, the first API cleanup removes snapshots, alerts, and finished deliveries older than 30 days by default. The three former `*_RETENTION_DAYS` variables are ignored. To preserve older data, start PostgreSQL, keep the API stopped, and apply migration `0003`. The example preserves all three categories. Substitute the previous lifetimes to keep a custom policy.
+The first cleanup in 0.4.0 removes snapshots, alerts and finished deliveries older than 30 days by default. The three former `*_RETENTION_DAYS` variables no longer set these periods. To preserve older evidence, keep the API stopped, apply migration `0003`, and set the policy before the first cleanup. The example keeps all three categories indefinitely. Substitute the previous number of days for each category to retain a custom policy.
 
 ```bash
-docker compose stop api
-docker compose up -d --wait postgres
 docker compose run --rm --build --no-deps api-migrate
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
 INSERT INTO retention_settings (id, snapshots_days, alerts_days, deliveries_days)
@@ -168,7 +179,12 @@ ON CONFLICT (id) DO NOTHING;
 SQL
 ```
 
-After this, start the stack with `docker compose up -d --build`. The owner can change each period in **Settings → Retention**.
+After verifying the restore and selecting the retention policy, start the full stack and check the service states. The owner can adjust each period later in **Settings → Retention**.
+
+```bash
+docker compose up -d --build
+docker compose ps -a
+```
 
 ## Native services
 

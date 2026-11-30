@@ -31,7 +31,7 @@ docker compose logs -f api inference mediamtx studio
 알림은 도착하지만 화면이 검거나 **Connection disconnected**(연결 끊김)가 표시됩니다.
 
 - **`WEBRTC_HOST_IP`가 잘못되었습니다.** 브라우저가 접근할 수 있는 주소여야 합니다. 이 값은 WebRTC 후보에 그대로 들어가며, `127.0.0.1`은 서버 자체에서만 동작합니다.
-- 브라우저와 서버 사이에서 **UDP 포트 `8189`가 막혀 있습니다.** WebRTC 미디어는 HTTP 프록시를 거치지 않습니다.
+- 브라우저와 서버 사이에서 **`MTX_WEBRTC_ICE_PORT`로 지정한 UDP 포트(기본 `8189`)가 막혀 있습니다.** WebRTC 미디어는 HTTP 프록시를 거치지 않습니다.
 - **스트림이 H.265입니다.** 브라우저는 WebRTC로 이를 재생하지 못합니다. 카메라를 H.264로 바꾸거나 서브스트림을 사용합니다. 어느 쪽이든 탐지는 계속 동작합니다.
 - Browser webcam 카메라의 **No active stream**(활성 스트림 없음)은 아직 아무것도 송출하고 있지 않다는 뜻입니다.
 - **오리진이 다릅니다.** Studio와 MediaMTX가 다른 스킴(`https` Studio, `http` MediaMTX)으로 제공되면 브라우저가 연결을 차단합니다. [배포](deployment.md#리버스-프록시를-통한-tls)처럼 둘 다 프록시합니다.
@@ -102,4 +102,4 @@ docker compose exec postgres psql -U looksee -d looksee -c "DELETE FROM users;"
 
 ## 포트가 이미 사용 중
 
-`.env`에서 호스트 포트를 바꿉니다. `WEB_PORT`, `API_PORT`, `POSTGRES_PORT`, `REDIS_PORT`, `STORAGE_PORT`, `MTX_RTSP_PORT`, `MTX_WEBRTC_PORT`, `MTX_WEBRTC_ICE_PORT`. `MTX_WEBRTC_PORT`를 바꾸면 `RUNTIME_MEDIAMTX_WEBRTC_URL`도 맞게 설정합니다.
+[포트 표](configuration.md#포트)를 보고 `.env`에서 호스트 포트를 변경합니다. Compose는 `WEBRTC_HOST_IP`와 `MTX_WEBRTC_PORT`로 Studio의 기본 미디어 URL을 만듭니다. 리버스 프록시처럼 공개 URL을 직접 지정한 경우에만 `RUNTIME_MEDIAMTX_WEBRTC_URL`을 업데이트합니다. `MTX_WEBRTC_ICE_PORT`는 MediaMTX가 브라우저에 알리는 UDP 포트를 설정합니다. 방화벽에서 이 포트를 허용하세요.

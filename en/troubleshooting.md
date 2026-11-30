@@ -31,7 +31,7 @@ The monitor and the `inference` log show the reason.
 Alerts arrive but the picture is black or shows **Connection disconnected**.
 
 - **`WEBRTC_HOST_IP` is wrong.** It must be the address the browser can reach. The value is baked into WebRTC candidates; `127.0.0.1` only works on the server itself.
-- **UDP port `8189` is blocked** between the browser and the server. WebRTC media does not go through the HTTP proxy.
+- **UDP port `MTX_WEBRTC_ICE_PORT` (default `8189`) is blocked** between the browser and the server. WebRTC media does not go through the HTTP proxy.
 - **The stream is H.265.** Browsers do not play it over WebRTC. Switch the camera to H.264 or use the substream; detection keeps working either way.
 - **No active stream** for a Browser webcam camera means nothing is publishing yet.
 - **Different origins.** If Studio and MediaMTX are served under different schemes (`https` Studio, `http` MediaMTX), the browser blocks the connection. Proxy both, as in [Deployment](deployment.md#tls-with-a-reverse-proxy).
@@ -103,4 +103,4 @@ docker compose exec postgres psql -U looksee -d looksee -c "DELETE FROM users;"
 
 ## A port is already in use
 
-Change the host port in `.env`: `WEB_PORT`, `API_PORT`, `POSTGRES_PORT`, `REDIS_PORT`, `STORAGE_PORT`, `MTX_RTSP_PORT`, `MTX_WEBRTC_PORT`, `MTX_WEBRTC_ICE_PORT`. When `MTX_WEBRTC_PORT` changes, set `RUNTIME_MEDIAMTX_WEBRTC_URL` to match.
+Change the host port in `.env` using the [port table](configuration.md#ports). Compose builds the default Studio media URL from `WEBRTC_HOST_IP` and `MTX_WEBRTC_PORT`. Update `RUNTIME_MEDIAMTX_WEBRTC_URL` only if you set an explicit public URL, for example for a reverse proxy. `MTX_WEBRTC_ICE_PORT` sets the UDP port MediaMTX advertises to browsers. Allow that port through the firewall.

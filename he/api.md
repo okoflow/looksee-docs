@@ -6,7 +6,7 @@
 
 ## אימות
 
-כל נקודות הקצה מלבד `/health`, `/auth/*`, `/docs`, `/openapi.json` וה-callback של MediaMTX ב-`/internal/media/auth` דורשות את העוגייה `looksee_session`. קבלו אותה בהתחברות והשתמשו בה שוב במשך שבעה ימים; `/auth/login` ו-`/auth/setup` מקבלים 20 ניסיונות ללקוח ו-100 בסך הכול בדקה, ואז עונים `429`:
+היכנסו כדי לקבל את העוגייה `looksee_session` לנתיבים מוגנים, כולל `GET /auth/me`. בדיקת התקינות (`/health`), תיעוד ה-API האינטראקטיבי וסכמת OpenAPI פתוחים לציבור. הנתיבים `/auth/status`, `/auth/setup`, `/auth/login` ו-`/auth/logout` זמינים ללא סשן. ל-MediaMTX יש בקשת הרשאה נפרדת אל `/internal/media/auth`. תוקף הסשן הוא שבעה ימים. בהגדרה ובהתחברות מותרות עד 20 בקשות בדקה מכתובת אחת ועד 100 בסך הכול. מעבר לכך מתקבלת התשובה `429`.
 
 ```bash
 curl -c cookies.txt -H 'content-type: application/json' \
@@ -65,7 +65,7 @@ curl -b cookies.txt http://127.0.0.1:8000/workflows
 | `GET /models` | החבילות שהתגלו: `id`, `name`, `classes` (`class_id`, `label`, `event_kind`), `recommended_confidence_threshold` |
 | `GET /models/library` | מודלים זמינים, מצב ההתקנה, מספר הבתים שהורדו והשגיאה האחרונה. |
 | `POST /models/library/{model_id}/install` | לבעלים בלבד. מתחיל הורדה ברקע ומחזיר `202`. |
-| `DELETE /models/{model_id}` | לבעלים בלבד. מסיר חבילה מותקנת ומחזיר `204`. אם יש הורדה פעילה או תהליך עבודה שמשתמש במודל, מתקבל `409`. |
+| `DELETE /models/{model_id}` | לבעלים בלבד. מסיר חבילה מותקנת ומחזיר `204`. אם החבילה בהורדה או בהסרה, או שתהליך עבודה מפנה אליה, מתקבל `409`. |
 
 ### זמני שמירה
 
@@ -73,6 +73,7 @@ curl -b cookies.txt http://127.0.0.1:8000/workflows
 | --- | --- |
 | `GET /settings/retention` | מחזיר את זמני השמירה למשתמש מחובר. |
 | `PUT /settings/retention` | לבעלים בלבד. שומר את `snapshots_days`,‏ `alerts_days` ו-`deliveries_days` (0–3650). |
+| `PATCH /settings/retention` | לבעלים בלבד. מעדכן את תקופות השמירה שנשלחו (0–3650 ימים) ומחזיר את המדיניות שנשמרה. שדות שלא נשלחו שומרים על ערכם. אובייקט ריק מחזיר את המדיניות הנוכחית. |
 
 ### תהליכי עבודה
 

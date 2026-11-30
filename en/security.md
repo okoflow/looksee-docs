@@ -9,7 +9,7 @@ This page describes how Looksee protects an instance and what an operator has to
 - One account exists: the owner, created on the setup page after the first start. There is no self-registration and no user management.
 - Passwords are hashed with Argon2. The setup form requires at least eight characters with one digit and one capital letter.
 - Signing in sets a `looksee_session` cookie: `HttpOnly`, `SameSite=Lax`, valid for seven days, and `Secure` when `AUTH_COOKIE_SECURE=true`. Signing out deletes the cookie; the token itself stays valid until it expires, so treat a leaked cookie as a reason to rotate `SECRET_KEY`.
-- Every API route except `/health`, `/auth/*`, the interactive documentation, and the MediaMTX callback `/internal/media/auth` requires the cookie.
+- The health endpoint and API documentation are public. Setup, sign-in, sign-out and setup status work without a session. `GET /auth/me` and the application endpoints require the cookie. MediaMTX sends its authorization requests to `/internal/media/auth`.
 - Setup and sign-in accept 20 attempts per client address and 100 in total per minute; further attempts get `429` with a `Retry-After` header.
 
 > [!WARNING]
@@ -52,7 +52,7 @@ The API's CORS policy allows `localhost` and `127.0.0.1` by default. Set `CORS_O
 
 ## Actions and outbound traffic
 
-Webhook, Telegram, Discord, Slack, MQTT, and email actions connect to the addresses configured in the workflow or the credential. There is no allow list, so a user who can edit workflows can make the API connect to internal addresses. Only the owner can edit workflows; keep that in mind when giving someone the owner password.
+Webhook, Telegram, Discord, Slack, MQTT, and email actions connect to the addresses configured in the workflow or the credential. There is no allow list, so a user who can edit workflows can make the API connect to internal addresses. Workflow editing requires a signed-in account. Restrict access to trusted operators.
 
 Snapshot images are served at `/snapshots/<file>` to any request with a valid session token. They are stored unencrypted on the `api_snapshots` volume.
 
