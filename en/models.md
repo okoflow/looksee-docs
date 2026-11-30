@@ -16,9 +16,9 @@ models/
     └── model.onnx
 ```
 
-The directory name is the model id. It may contain lowercase letters, digits, `-`, and `_`, up to 64 characters. Bundles are treated as immutable: replace a model by adding a new directory rather than overwriting files in place, because running workers keep the version they loaded.
+The directory name is the model ID. Use up to 64 lowercase letters, digits, hyphens, or underscores. Publish each complete bundle as a directory. If a bundle is removed and reinstalled under the same ID, new camera workers load the replacement. Running workers finish with the model they opened.
 
-The owner can download, retry, or remove models in **Models**. The page also lists hand-added bundles. Removal names any workflows that still reference the model and waits until those references are removed. The API writes to `./models`, and inference mounts it read-only. On startup `models-init` assigns the host directory and its contents to UID/GID `1000:1000`.
+The owner can download, retry, or remove bundles in **Models**. The list includes manually added bundles. If a workflow references the model, removal returns `409` and lists the workflows to update. The API writes to `./models`; inference mounts it read-only. On startup `models-init` assigns this directory and its contents to UID/GID `1000:1000`.
 
 ## Manifest
 
