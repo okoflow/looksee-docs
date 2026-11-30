@@ -20,11 +20,13 @@ Terminate TLS in a reverse proxy in front of Studio, the API, and MediaMTX's Web
 
 ```caddyfile
 studio.example.com {
-    reverse_proxy 127.0.0.1:3000
-}
+    handle_path /looksee-api/* {
+        reverse_proxy 127.0.0.1:8000
+    }
 
-api.example.com {
-    reverse_proxy 127.0.0.1:8000
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
 }
 
 media.example.com {
@@ -36,14 +38,16 @@ Point Studio and the API at the public names in `.env`:
 
 ```bash
 WEBRTC_HOST_IP=203.0.113.10          # the server's public address, for WebRTC media
-RUNTIME_API_URL=https://api.example.com
-RUNTIME_WS_URL=wss://api.example.com
+RUNTIME_API_URL=https://studio.example.com/looksee-api
+RUNTIME_WS_URL=wss://studio.example.com/looksee-api
 RUNTIME_MEDIAMTX_WEBRTC_URL=https://media.example.com
 CORS_ORIGIN_REGEX=^https://studio\.example\.com$
 AUTH_COOKIE_SECURE=true
 ```
 
-The three names share the registrable domain `example.com`, so the session cookie set by the API is sent with Studio's requests. WebRTC signalling goes through the proxy; the media itself flows over UDP port `8189` straight to `WEBRTC_HOST_IP`, so open that port on the firewall and do not proxy it.
+The proxy targets the default host ports. If you change `WEB_PORT`, `API_PORT`, or `MTX_WEBRTC_PORT`, use the corresponding port in the Caddyfile.
+
+Caddy strips `/looksee-api` before forwarding HTTP and WebSocket requests to the API. Studio and the API share a public host, so the browser sends the `looksee_session` cookie when opening Studio pages. Studio checks the session through its internal `SERVER_API_URL`. WebRTC signalling goes through the proxy. Open `MTX_WEBRTC_ICE_PORT` (default `8189`) on the firewall for UDP media sent directly to `WEBRTC_HOST_IP`.
 
 Restart the affected services after editing `.env`:
 
@@ -60,7 +64,7 @@ The inference image built by Compose runs models on the CPU. ONNX Runtime prefer
 | `TARGET` | `cpu` | Which extra to install: `cpu` or `gpu` |
 | `BASE_IMAGE` | `python:3.12-slim-trixie` | Base image; a GPU build needs one with the CUDA runtime and cuDNN that match the ONNX Runtime release, plus Python 3.12 |
 
-Build and run with a compose override that passes the GPU through:
+Build and run with a Compose override that passes the GPU through:
 
 ```yaml
 # compose.gpu.yaml
@@ -135,7 +139,7 @@ Start the restored release with `docker compose up -d`. If the restore is part o
 
 ## Upgrades
 
-Read the [changelog](changelog.md) and [make a backup](#backups) from the old checkout. Leave the API stopped and PostgreSQL running. Upgrade the API, inference and Studio from the same Looksee tag. Compose pins MediaMTX to its own compatible upstream version.
+Read the [changelog](changelog.md) and [make a backup](#backups) from the old checkout. Leave the API stopped and PostgreSQL running. Upgrade the API, inference and Studio from the same Looksee commit. Compose pins MediaMTX to its own compatible upstream version.
 
 Save the old commit, record the user and workflow counts, and stop PostgreSQL. Continue only after the backup and these commands succeed.
 
@@ -168,7 +172,7 @@ Keep the original PostgreSQL 18 volume and the dump. To roll back before accepti
 
 ### Retention on upgrade
 
-The first cleanup in 0.4.0 removes snapshots, alerts and finished deliveries older than 30 days by default. The three former `*_RETENTION_DAYS` variables no longer set these periods. To preserve older evidence, keep the API stopped, apply migration `0003`, and set the policy before the first cleanup. The example keeps all three categories indefinitely. Substitute the previous number of days for each category to retain a custom policy.
+After an upgrade from 0.3.0, the first cleanup removes snapshots, alerts and finished deliveries older than 30 days by default. The three former `*_RETENTION_DAYS` variables no longer set these periods. To preserve older evidence, keep the API stopped, apply migration `0003`, and set the policy before the first cleanup. The example keeps all three categories indefinitely. Substitute the previous number of days for each category to retain a custom policy.
 
 ```bash
 docker compose run --rm --build --no-deps api-migrate

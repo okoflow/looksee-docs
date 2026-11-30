@@ -6,9 +6,12 @@ Release history of Looksee. Versions follow semantic versioning, and dates are r
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 - Compose installs D-FINE-S COCO on first startup. Studio can download or remove models, and inference falls back to CPU when an accelerator fails its test frame.
 - The owner manages retention in Studio. Existing installations default to 30 days at the first API startup. PostgreSQL moves to 19 and requires a database migration from 18. See [Deployment](deployment.md) before upgrading.
 - Studio uses Bun for dependencies and scripts. CI, Git hooks, and coding agents share the repository checks.
+- Studio keeps model status and retention edits in sync across tabs. Signing out stops webcam publishing. New camera workers pick up a reinstalled model.
 
 ## [0.3.0] - 2026-11-28
 
@@ -18,20 +21,20 @@ Release history of Looksee. Versions follow semantic versioning, and dates are r
 
 Upgrading from 0.1.0:
 
-- Set `STORAGE_PASSWORD` in `.env`. `POSTGRES_PASSWORD` and `MTX_MEDIA_PASSWORD` no longer have example values and must be set as well; compose refuses to start while any of the three is blank.
+- Set `STORAGE_PASSWORD` in `.env`. `POSTGRES_PASSWORD` and `MTX_MEDIA_PASSWORD` no longer have example values and must be set as well; Compose refuses to start while any of the three is blank.
 - Rotate `MTX_MEDIA_PASSWORD`: 0.1.0 sent it to every browser that loaded Studio.
 - Run `docker compose up -d --build` and let `api-migrate` apply migration `0002` and `storage-init` create the video bucket. Update the API, the inference service, Studio, and MediaMTX together: MediaMTX now authorizes every connection through the API.
 - Events no longer wait out `EVENT_COOLDOWN_SECONDS` before entering the graph. Where the cooldown used to suppress repeated actions, add a Debounce filter or an Alert cooldown.
-- The `docs` compose profile and `DOCS_PORT` are gone; the documentation lives in this repository.
+- The `docs` Compose profile and `DOCS_PORT` are gone; the documentation lives in this repository.
 
 ### Added
 
-- Bundled S3-compatible video storage: the `storage` service (RustFS) with the `storage_data` volume, created and provisioned by compose, so File cameras work without an external bucket. The `S3_*` variables still point the API at an external one.
+- Bundled S3-compatible video storage: the `storage` service (RustFS) with the `storage_data` volume, created and provisioned by Compose, so File cameras work without an external bucket. The `S3_*` variables still point the API at an external one.
 - Delivery outbox: Webhook, Telegram, Discord, Slack, Email, and MQTT messages are stored in PostgreSQL and retried after transient failures with a delay that doubles up to five minutes, for at most eight attempts. `GET /deliveries` lists the queue and `POST /deliveries/{id}/retry` re-queues a failed delivery. Webhook requests carry an `Idempotency-Key` header.
 - Camera-scoped media grants: `POST /cameras/{id}/media-access` issues a five-minute token for reading or publishing one camera, and MediaMTX authorizes every connection through the API.
 - Sign-in and setup rate limit: 20 attempts per client and 100 in total per minute, answered with `429` and `Retry-After`.
 - Origin check: state-changing requests and WebSocket connections whose `Origin` matches neither `CORS_ORIGIN_REGEX` nor the API origin are rejected with `403`.
-- Continuous integration runs linting, tests, the migration check, the Studio build, and a compose configuration check on every pull request, with test suites for the shared contracts, the API, the inference service, and the Enterprise package.
+- Continuous integration runs linting, tests, the migration check, the Studio build, and a Compose configuration check on every pull request, with test suites for the shared contracts, the API, the inference service, and the Enterprise package.
 - Repository documentation: README, contributing guide, security policy, code of conduct, and issue forms. This documentation in English, Russian, Hebrew, and Korean.
 
 ### Changed
@@ -60,7 +63,8 @@ First release.
 - Live monitor with WebRTC playback, detection and zone overlays, an event feed, and alert history with snapshots.
 - Encrypted credential store, owner account with session cookies, and a Docker Compose deployment with PostgreSQL and Valkey.
 
-[Unreleased]: https://github.com/okoflow/looksee/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/okoflow/looksee/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/okoflow/looksee/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/okoflow/looksee/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/okoflow/looksee/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/okoflow/looksee/releases/tag/v0.1.0

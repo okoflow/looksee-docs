@@ -6,9 +6,12 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 - Compose מתקין D-FINE-S COCO בהפעלה ראשונה. ב-Studio אפשר להוריד ולהסיר מודלים, ושירות ההסקה עובר למעבד אם המאיץ נכשל בפריים הבדיקה.
 - הבעלים מנהל את זמני השמירה ב-Studio. בהתקנות קיימות ברירת המחדל היא 30 ימים מהפעלת ה-API הראשונה. מעבר מ-PostgreSQL 18 ל-19 מצריך העברת נתונים. ראו [פריסה](deployment.md).
 - Studio משתמשת ב-Bun להתקנת תלויות ולהרצת סקריפטים. CI, הוקים של Git וסוכני קוד משתמשים באותן בדיקות.
+- Studio מסנכרן בין הלשוניות את מצב המודלים ואת העדכונים לזמני השמירה. יציאה מהחשבון מפסיקה את שידור מצלמות הרשת. תהליכי מצלמה חדשים טוענים את המודל שהותקן מחדש.
 
 ## [0.3.0] - 2026-11-28
 
@@ -18,20 +21,20 @@
 
 שדרוג מ-0.1.0:
 
-- הגדירו `STORAGE_PASSWORD` ב-`.env`. ל-`POSTGRES_PASSWORD` ול-`MTX_MEDIA_PASSWORD` אין עוד ערכי דוגמה וגם אותם יש להגדיר; compose מסרב לעלות כל עוד אחד משלושת הערכים ריק.
+- הגדירו `STORAGE_PASSWORD` ב-`.env`. ל-`POSTGRES_PASSWORD` ול-`MTX_MEDIA_PASSWORD` אין עוד ערכי דוגמה וגם אותם יש להגדיר; Compose מסרב לעלות כל עוד אחד משלושת הערכים ריק.
 - החליפו את `MTX_MEDIA_PASSWORD`: גרסה 0.1.0 שלחה אותה לכל דפדפן שטען את Studio.
 - הריצו `docker compose up -d --build` ותנו ל-`api-migrate` להחיל את מיגרציה `0002` ול-`storage-init` ליצור את ה-bucket של הווידאו. עדכנו את ה-API, שירות ההסקה, Studio ו-MediaMTX יחד: MediaMTX מאשר כעת כל חיבור דרך ה-API.
 - אירועים אינם ממתינים עוד ל-`EVENT_COOLDOWN_SECONDS` לפני הכניסה לגרף. היכן שזמן הצינון דיכא פעולות חוזרות, הוסיפו מסנן Debounce או זמן צינון של Alert.
-- פרופיל ה-compose בשם `docs` ו-`DOCS_PORT` הוסרו; התיעוד חי במאגר זה.
+- פרופיל ה-Compose בשם `docs` ו-`DOCS_PORT` הוסרו; התיעוד חי במאגר זה.
 
 ### נוסף
 
-- אחסון וידאו מובנה תואם S3: השירות `storage` (RustFS) עם ה-volume בשם `storage_data`, שנוצר ומוכן על ידי compose, כך שמצלמות File עובדות בלי bucket חיצוני. משתני `S3_*` עדיין מכוונים את ה-API ל-bucket חיצוני.
+- אחסון וידאו מובנה תואם S3: השירות `storage` (RustFS) עם ה-volume בשם `storage_data`, שנוצר ומוכן על ידי Compose, כך שמצלמות File עובדות בלי bucket חיצוני. משתני `S3_*` עדיין מכוונים את ה-API ל-bucket חיצוני.
 - תור משלוחים (outbox): הודעות Webhook, Telegram, Discord, Slack, דוא"ל ו-MQTT נשמרות ב-PostgreSQL ומנוסות שוב אחרי כשלים זמניים עם השהיה שמוכפלת עד חמש דקות, ולכל היותר שמונה ניסיונות. `GET /deliveries` מפרט את התור ו-`POST /deliveries/{id}/retry` מכניס משלוח שנכשל לתור מחדש. בקשות Webhook נושאות כותרת `Idempotency-Key`.
 - הרשאות מדיה למצלמה אחת: `POST /cameras/{id}/media-access` מנפיק אסימון לחמש דקות לקריאה או לפרסום של מצלמה אחת, ו-MediaMTX מאשר כל חיבור דרך ה-API.
 - הגבלת קצב להתחברות ולהגדרה הראשונית: 20 ניסיונות ללקוח ו-100 בסך הכול בדקה, ואחריהם `429` עם `Retry-After`.
 - בדיקת Origin: בקשות שמשנות מצב וחיבורי WebSocket שה-`Origin` שלהם אינו תואם לא ל-`CORS_ORIGIN_REGEX` ולא למקור ה-API נדחים עם `403`.
-- אינטגרציה רציפה (CI) מריצה בדיקות lint, טסטים, בדיקת המיגרציות, בניית Studio ובדיקת תצורת compose בכל pull request, עם ערכות בדיקה לחוזים המשותפים, ל-API, לשירות ההסקה ולחבילת ה-Enterprise.
+- אינטגרציה רציפה (CI) מריצה בדיקות lint, טסטים, בדיקת המיגרציות, בניית Studio ובדיקת תצורת Compose בכל pull request, עם ערכות בדיקה לחוזים המשותפים, ל-API, לשירות ההסקה ולחבילת ה-Enterprise.
 - תיעוד המאגר: README, מדריך תרומה, מדיניות אבטחה, קוד התנהגות וטפסי issue. תיעוד זה באנגלית, ברוסית, בעברית ובקוריאנית.
 
 ### השתנה
@@ -60,7 +63,8 @@
 - מוניטור חי עם ניגון WebRTC, שכבות-על של זיהויים ואזורים, פיד אירועים והיסטוריית התראות עם תמונות מצב.
 - מאגר אישורי גישה מוצפן, חשבון בעלים עם עוגיות סשן ופריסת Docker Compose עם PostgreSQL ו-Valkey.
 
-[Unreleased]: https://github.com/okoflow/looksee/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/okoflow/looksee/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/okoflow/looksee/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/okoflow/looksee/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/okoflow/looksee/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/okoflow/looksee/releases/tag/v0.1.0

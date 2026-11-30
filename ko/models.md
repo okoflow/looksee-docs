@@ -76,7 +76,7 @@ D-FINE 체크포인트를 내보내려면 [D-FINE 저장소](https://github.com/
 
 ## 실행 공급자
 
-ONNX Runtime은 CUDA, CoreML, CPU 순서로 사용할 수 있는 첫 공급자를 선택합니다. 공개된 추론 이미지에는 CPU 빌드가 들어 있습니다. NVIDIA GPU를 쓰려면 [배포](deployment.md#gpu-추론)의 설명대로 `gpu` extra로 이미지를 빌드합니다. 가속기가 지원 모델을 열거나 테스트 프레임을 처리하는 데 실패하면 추론 서비스가 CPU에서 모델을 다시 엽니다.
+ONNX Runtime은 CUDA, CoreML, CPU 순서로 사용할 수 있는 첫 공급자를 선택합니다. Compose는 기본적으로 CPU용 추론 이미지를 빌드합니다. NVIDIA GPU를 쓰려면 [배포](deployment.md#gpu-추론)의 설명대로 `gpu` extra로 이미지를 빌드합니다. 가속기가 지원 모델을 열거나 테스트 프레임을 처리하는 데 실패하면 추론 서비스가 CPU에서 모델을 다시 엽니다.
 
 CPU 할당량이 있는 컨테이너에서는 추론 서비스가 ONNX Runtime의 스레드 수를 할당량에 맞게 제한해, 여러 워커가 호스트를 초과 점유하지 않도록 합니다. `.env`의 `INFERENCE_CPUS`가 그 할당량을 정합니다.
 

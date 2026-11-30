@@ -46,7 +46,7 @@ Consequences for a deployment:
 | --- | --- |
 | Studio `3000`, API `8000`, RTSP `8554`, WebRTC `8889` and `8189/udp` | PostgreSQL `5432`, Valkey `6379`, video storage `9000`, MediaMTX control API `9997` |
 
-The MediaMTX control API accepts unauthenticated requests from loopback and private address ranges; it is bound to loopback so only the API container and the host reach it. Do not publish port `9997`.
+Compose publishes the MediaMTX control API on `127.0.0.1:9997`. It requires the service credentials even on loopback.
 
 The API's CORS policy allows `localhost` and `127.0.0.1` by default. Set `CORS_ORIGIN_REGEX` to exactly the Studio origin in a deployment, and do not widen it to every origin: the API accepts credentials with cross-origin requests. Requests that change state and WebSocket connections whose `Origin` header matches neither the pattern nor the API's own origin are rejected with `403`.
 

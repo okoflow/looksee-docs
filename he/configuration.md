@@ -4,7 +4,7 @@
 
 Looksee מוגדרת באמצעות משתני סביבה. עם Docker Compose הם מגיעים מ-`.env` שליד `compose.yaml`; `.env.example` מפרט את המשתנים שהתקנה מגדירה, מקובצים לפי שירות, והטבלאות שלהלן מכסות את השאר עם ברירות המחדל שלהם. השירותים קוראים את המשתנים שלהם בהפעלה, ולכן שינוי נכנס לתוקף אחרי `docker compose up -d`.
 
-## סטאק ה-compose
+## סטאק ה-Compose
 
 משתנים אלה מעצבים את הסטאק עצמו: אימג'ים, פורטים, סיסמאות ומגבלות משאבים.
 
@@ -31,10 +31,10 @@ Compose מפרסם את הפורטים של MediaMTX המפורטים בהמשך
 
 | משתנה | ברירת מחדל | משמעות |
 | --- | --- | --- |
-| `MTX_MEDIA_USER` | `media` | משתמש השירות של MediaMTX עם הרשאות קריאה ופרסום. |
-| `MTX_MEDIA_PASSWORD` | נדרש | סיסמת חשבון השירות המשמש את שירות ההסקה. ה-API בודק אותה כש-MediaMTX שולח בקשת הרשאה. |
+| `MTX_MEDIA_USER` | `media` | חשבון השירות לקריאת זרמי מצלמות ולניהול נתיבים ב-MediaMTX. |
+| `MTX_MEDIA_PASSWORD` | נדרש | הסיסמה של חשבון השירות של MediaMTX. |
 | `MTX_LOGLEVEL` | `info` | רמת הלוג של MediaMTX. |
-| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | היכן MediaMTX מבקש אישור. שנו רק כשה-API רץ מחוץ ל-compose. |
+| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | היכן MediaMTX מבקש אישור. שנו רק כשה-API רץ מחוץ ל-Compose. |
 
 ### מודלים והסקה
 
@@ -55,9 +55,9 @@ Compose מפרסם את הפורטים של MediaMTX המפורטים בהמשך
 | משתנה | ברירת מחדל | משמעות |
 | --- | --- | --- |
 | `LICENSE_KEY` | לא מוגדר | מפתח רישיון Enterprise. לא מוגדר או ריק מריץ את מהדורת Community. |
-| `DATABASE_URL` | נקבע על ידי compose | כתובת SQLAlchemy, `postgresql+asyncpg://user:password@host:5432/looksee`. |
-| `REDIS_URL` | נקבע על ידי compose | כתובת Valkey, `redis://host:6379/0`. |
-| `MEDIAMTX_API_URL` | נקבע על ידי compose | API הבקרה של MediaMTX, `http://mediamtx:9997`. |
+| `DATABASE_URL` | נקבע על ידי Compose | כתובת SQLAlchemy, `postgresql+asyncpg://user:password@host:5432/looksee`. |
+| `REDIS_URL` | נקבע על ידי Compose | כתובת Valkey, `redis://host:6379/0`. |
+| `MEDIAMTX_API_URL` | נקבע על ידי Compose | API הבקרה של MediaMTX, `http://mediamtx:9997`. |
 | `MODELS_DIR` | `/app/models` | ספריית חבילות המודלים. |
 | `SNAPSHOTS_DIR` | `/data/snapshots` | היכן פעולת Snapshot כותבת קובצי JPEG; מוגש ב-`/snapshots`. |
 | `SECRET_KEY` | לא מוגדר | סוד השורש לחתימת סשנים ולהצפנת אישורי גישה. כשאינו מוגדר, סוד נוצר בהפעלה הראשונה ונשמר ב-`SECRET_KEY_FILE`. |
@@ -69,18 +69,18 @@ Compose מפרסם את הפורטים של MediaMTX המפורטים בהמשך
 | `RECONCILE_INTERVAL_SECONDS` | `30` | באיזו תכיפות ה-API מפרסם מחדש את מצב המצלמות הרצוי ומנסה שוב מצלמות שנכשלו. |
 | `RETENTION_INTERVAL_SECONDS` | `3600` | שניות בין פעולות ניקוי. הניקוי הראשון מתבצע עם הפעלת ה-API. |
 | `CONSUMER_GROUP` | `api-workers` | קבוצת הצרכנים של זרם Valkey לפריימי זיהוי. |
-| `S3_ENDPOINT_URL`, `S3_BUCKET` | `http://storage:9000`, `looksee` | ספריית הנכסים למצלמות File. compose מכוון אותם לאחסון המובנה; הגדירו את שניהם כדי להשתמש ב-bucket חיצוני תואם S3. בהרצה מקומית שניהם חייבים להיות מוגדרים כדי להפעיל את הספרייה. |
+| `S3_ENDPOINT_URL`, `S3_BUCKET` | `http://storage:9000`, `looksee` | ספריית הנכסים למצלמות File. Compose מכוון אותם לאחסון המובנה; הגדירו את שניהם כדי להשתמש ב-bucket חיצוני תואם S3. בהרצה מקומית שניהם חייבים להיות מוגדרים כדי להפעיל את הספרייה. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `looksee`, `STORAGE_PASSWORD` | פרטי הגישה לספריית הנכסים. |
 | `S3_REGION` | `auto` | האזור (region) של bucket חיצוני; `auto` עבור Cloudflare R2. |
 | `S3_PREFIX` | ריק | קידומת מפתח בתוך ה-bucket. |
-| `MEDIA_CACHE_DIR` | נקבע על ידי compose | היכן נכסים שהורדו נשמרים במטמון לניגון. |
+| `MEDIA_CACHE_DIR` | נקבע על ידי Compose | היכן נכסים שהורדו נשמרים במטמון לניגון. |
 | `MEDIA_MOUNT_DIR` | `/media` | היכן MediaMTX רואה את אותו מטמון. |
 
 ## הסקה
 
 | משתנה | ברירת מחדל | משמעות |
 | --- | --- | --- |
-| `REDIS_URL` | נקבע על ידי compose | כתובת Valkey. |
+| `REDIS_URL` | נקבע על ידי Compose | כתובת Valkey. |
 | `MEDIAMTX_RTSP_URL` | `rtsp://mediamtx:8554` | מהיכן נקראים נתיבי המצלמות. |
 | `MTX_MEDIA_USER`, `MTX_MEDIA_PASSWORD` | מ-`.env` | פרטי הגישה לקריאת נתיבי המצלמות. |
 | `RTSP_TRANSPORT` | `tcp` | `tcp` או `udp` לקריאה מ-MediaMTX. |
@@ -97,7 +97,7 @@ Studio קורא את התצורה שלו בשרת בכל בקשה ומעביר �
 | `RUNTIME_API_URL` | `http://<WEBRTC_HOST_IP>:<API_PORT>` | כתובת הבסיס של ה-API כפי שנראית מהדפדפן. |
 | `RUNTIME_WS_URL` | `ws://<WEBRTC_HOST_IP>:<API_PORT>` | כתובת הבסיס של WebSocket כפי שנראית מהדפדפן. |
 | `RUNTIME_MEDIAMTX_WEBRTC_URL` | `http://<WEBRTC_HOST_IP>:<MTX_WEBRTC_PORT>` | כתובת WebRTC של MediaMTX כפי שנראית מהדפדפן. |
-| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | היעד של הקישור **Documentation** בסרגל הצד; compose מקבע אותו למאגר התיעוד. |
+| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | היעד של הקישור **Documentation** בסרגל הצד; Compose מקבע אותו למאגר התיעוד. |
 | `RUNTIME_GITHUB_URL` | `https://github.com/okoflow/looksee` | היעד של הקישור **GitHub**. |
 | `SERVER_API_URL` | `http://api:8000` | כתובת ה-API שבה משתמש שרת Studio עצמו לבדיקת ההתחברות. לעולם אינה נשלחת לדפדפן. |
 

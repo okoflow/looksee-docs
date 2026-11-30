@@ -20,11 +20,13 @@ Studio נמצא בכתובת `http://192.168.1.20:3000`. מצלמות רשת ש�
 
 ```caddyfile
 studio.example.com {
-    reverse_proxy 127.0.0.1:3000
-}
+    handle_path /looksee-api/* {
+        reverse_proxy 127.0.0.1:8000
+    }
 
-api.example.com {
-    reverse_proxy 127.0.0.1:8000
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
 }
 
 media.example.com {
@@ -36,14 +38,16 @@ media.example.com {
 
 ```bash
 WEBRTC_HOST_IP=203.0.113.10          # the server's public address, for WebRTC media
-RUNTIME_API_URL=https://api.example.com
-RUNTIME_WS_URL=wss://api.example.com
+RUNTIME_API_URL=https://studio.example.com/looksee-api
+RUNTIME_WS_URL=wss://studio.example.com/looksee-api
 RUNTIME_MEDIAMTX_WEBRTC_URL=https://media.example.com
 CORS_ORIGIN_REGEX=^https://studio\.example\.com$
 AUTH_COOKIE_SECURE=true
 ```
 
-שלושת השמות משתפים את הדומיין הרשום `example.com`, ולכן עוגיית הסשן שה-API מגדיר נשלחת עם הבקשות של Studio. איתות ה-WebRTC עובר דרך הפרוקסי; המדיה עצמה זורמת דרך פורט UDP `8189` ישירות אל `WEBRTC_HOST_IP`, ולכן פתחו פורט זה בחומת האש ואל תעבירו אותו דרך הפרוקסי.
+הפרוקסי בדוגמה משתמש בפורטים של המארח לפי ברירות המחדל. אם שיניתם את `WEB_PORT`,‏ `API_PORT` או `MTX_WEBRTC_PORT`, עדכנו את הפורט המתאים ב-Caddyfile.
+
+Caddy מסיר את הקידומת `/looksee-api` לפני העברת בקשות HTTP ו-WebSocket ל-API. ל-Studio ול-API יש אותו שם מארח ציבורי, ולכן הדפדפן שולח את העוגייה `looksee_session` גם בפתיחת דפי Studio. שרת Studio בודק את הסשן דרך הכתובת הפנימית `SERVER_API_URL`. איתות WebRTC עובר דרך הפרוקסי. לתעבורת המדיה פתחו בחומת האש את פורט ה-UDP שבמשתנה `MTX_WEBRTC_ICE_PORT` (ברירת המחדל היא `8189`), כדי שהדפדפנים יוכלו להתחבר ישירות ל-`WEBRTC_HOST_IP`.
 
 אתחלו את השירותים המושפעים אחרי עריכת `.env`:
 
@@ -60,7 +64,7 @@ docker compose up -d
 | `TARGET` | `cpu` | איזה תוסף להתקין: `cpu` או `gpu` |
 | `BASE_IMAGE` | `python:3.12-slim-trixie` | אימג' הבסיס; בניית GPU זקוקה לאימג' עם CUDA runtime ו-cuDNN שמתאימים לגרסת ONNX Runtime, ועם Python 3.12 |
 
-בנו והריצו עם קובץ override של compose שמעביר את ה-GPU:
+בנו והריצו עם קובץ override של Compose שמעביר את ה-GPU:
 
 ```yaml
 # compose.gpu.yaml
@@ -135,7 +139,7 @@ fi
 
 ## שדרוגים
 
-קראו את [יומן השינויים](changelog.md) ו[צרו גיבוי](#גיבויים) מתוך הגרסה הישנה. השאירו את ה-API עצור ואת PostgreSQL פועל. עדכנו את ה-API, שירות ההסקה ו-Studio מאותו תג של Looksee. קובץ Compose קובע בנפרד גרסה תואמת של MediaMTX.
+קראו את [יומן השינויים](changelog.md) ו[צרו גיבוי](#גיבויים) מתוך הגרסה הישנה. השאירו את ה-API עצור ואת PostgreSQL פועל. עדכנו את ה-API, שירות ההסקה ו-Studio מאותו קומיט של Looksee. קובץ Compose קובע בנפרד גרסה תואמת של MediaMTX.
 
 שמרו את מזהה הקומיט הנוכחי, רשמו את מספר המשתמשים ותהליכי העבודה, ואז עצרו את PostgreSQL. המשיכו לאחר שהגיבוי והפקודות הבאות הושלמו בהצלחה.
 
@@ -168,7 +172,7 @@ docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGR
 
 ### זמני שמירה בעת שדרוג
 
-כברירת מחדל, הניקוי הראשון בגרסה 0.4.0 מוחק תמונות מצב, התראות ומשלוחים שהסתיימו לפני יותר מ-30 יום. שלושת משתני `*_RETENTION_DAYS` הישנים כבר אינם קובעים את זמני השמירה. כדי לשמור נתונים ישנים, השאירו את ה-API עצור, החילו את מיגרציה `0003` וקבעו מדיניות לפני הניקוי הראשון. הדוגמה שומרת את שלוש הקטגוריות ללא הגבלת זמן. למדיניות מותאמת, הציבו לכל קטגוריה את מספר הימים שהוגדר בה בעבר.
+כברירת מחדל, הניקוי הראשון אחרי שדרוג מגרסה 0.3.0 מוחק תמונות מצב, התראות ומשלוחים שהסתיימו לפני יותר מ-30 יום. שלושת משתני `*_RETENTION_DAYS` הישנים כבר אינם קובעים את זמני השמירה. כדי לשמור נתונים ישנים, השאירו את ה-API עצור, החילו את מיגרציה `0003` וקבעו מדיניות לפני הניקוי הראשון. הדוגמה שומרת את שלוש הקטגוריות ללא הגבלת זמן. למדיניות מותאמת, הציבו לכל קטגוריה את מספר הימים שהוגדר בה בעבר.
 
 ```bash
 docker compose run --rm --build --no-deps api-migrate
