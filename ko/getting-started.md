@@ -31,10 +31,10 @@ cp .env.example .env
 
 ```bash
 docker compose up -d --build
-docker compose ps
+docker compose ps -a
 ```
 
-첫 빌드는 베이스 이미지와 Python, Node 패키지를 내려받느라 몇 분이 걸립니다. 스택이 준비되면 `docker compose ps`가 `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference`, `studio` 서비스를 모두 `healthy`로 표시합니다. 일회성 서비스인 `models-init`, `storage-init`, `api-migrate`, `media-cache-init`는 작업을 마치면 종료됩니다.
+상시 서비스는 실행 중이어야 하며 설정된 상태 검사를 통과해야 합니다. `models-init`, `storage-init`, `api-migrate`, `media-cache-init`는 종료 코드 0으로 완료되어야 합니다.
 
 ## 소유자 계정 만들기
 
@@ -47,26 +47,7 @@ docker compose ps
 
 ## 탐지 모델 추가
 
-새로 설치하면 Compose가 80개 클래스를 탐지하는 D-FINE-S 모델 **General objects (COCO)**를 다운로드합니다. Studio의 **Models**에서 확인할 수 있습니다. 설치할 때 인터넷에 연결되지 않았다면 소유자가 **Download**를 선택하면 됩니다. 사용자 지정 모델은 `models/` 아래에 디렉터리를 만들고 두 파일을 넣습니다.
-
-```text
-models/
-└── ppe-helmets/
-    ├── manifest.json
-    └── model.onnx
-```
-
-`model.onnx`는 ONNX로 내보낸 D-FINE 모델입니다. `manifest.json`은 모델의 이름과 클래스를 정의합니다.
-
-```json
-{
-  "name": "Safety gear (PPE)",
-  "labels": ["head", "helmet", "vest"],
-  "recommended_confidence_threshold": 0.4
-}
-```
-
-API는 다음 요청에서 새 번들을 인식합니다. 각 레이블은 `HELMET_DETECTED`와 같은 이벤트 종류가 됩니다. 매니페스트와 내보내기 형식은 [모델](models.md)을 참고하세요.
+Studio의 **Models**에서 **General objects (COCO)**가 설치되었는지 확인하세요. 이 D-FINE-S 모델은 80개 클래스를 탐지합니다. 첫 실행 시 오프라인이었다면 소유자가 **Download**를 선택할 수 있습니다. 자체 탐지기를 설치하려면 [모델 번들 가이드](models.md)를 참고하세요.
 
 ## 스택 확인
 
@@ -83,11 +64,9 @@ API는 `{"status":"ok"}`로 응답합니다. 대화형 API 문서는 `http://127
 docker compose logs -f studio api inference mediamtx   # follow logs
 docker compose stop                                    # stop, keep data
 docker compose up -d                                   # start again
-git pull && docker compose up -d --build               # 메이저 업그레이드 전 deployment.md 참조
-docker compose down -v                                 # remove everything, including data
 ```
 
-워크플로, 카메라, 자격 증명, 알림, 스냅샷, 업로드한 비디오, 서명 시크릿은 명명된 볼륨에 저장됩니다. `down -v`는 이들을 삭제합니다. 백업 방법은 [배포](deployment.md)에서 설명합니다.
+백업과 버전 업그레이드 순서는 [배포 가이드](deployment.md)를 참고하세요.
 
 ## 다음 단계
 

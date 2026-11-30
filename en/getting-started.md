@@ -31,10 +31,10 @@ Then build and start the stack:
 
 ```bash
 docker compose up -d --build
-docker compose ps
+docker compose ps -a
 ```
 
-The first build downloads base images and Python and Node packages and takes a few minutes. `docker compose ps` shows every service as `healthy` once the stack is ready: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference`, and `studio`. The one-shot `models-init`, `storage-init`, `api-migrate`, and `media-cache-init` services exit after they finish.
+Long-running services should be running and their health checks should pass. `models-init`, `storage-init`, `api-migrate`, and `media-cache-init` should exit with code 0.
 
 ## Create the owner account
 
@@ -49,26 +49,7 @@ Open `http://<WEBRTC_HOST_IP>:3000`. Studio redirects to the setup page while no
 
 ## Add a detection model
 
-On a fresh installation, Compose downloads **General objects (COCO)**, a D-FINE-S detector for 80 classes. Open **Models** in Studio to see it. If the machine was offline, the owner can choose **Download** there. To use a custom detector, place its two files in a directory under `models/`.
-
-```text
-models/
-└── ppe-helmets/
-    ├── manifest.json
-    └── model.onnx
-```
-
-`model.onnx` is a D-FINE model exported to ONNX. `manifest.json` names the model and its classes:
-
-```json
-{
-  "name": "Safety gear (PPE)",
-  "labels": ["head", "helmet", "vest"],
-  "recommended_confidence_threshold": 0.4
-}
-```
-
-The API discovers a new bundle on the next request. Each label becomes an event kind such as `HELMET_DETECTED`. See [Models](models.md) for the manifest and export format.
+Open **Models** in Studio and check that **General objects (COCO)** is installed. This D-FINE-S model detects 80 classes. If the first start was offline, the owner can choose **Download**. For a custom detector, follow the [model bundle guide](models.md).
 
 ## Check the stack
 
@@ -85,11 +66,9 @@ The API answers `{"status":"ok"}`. Interactive API documentation is served at `h
 docker compose logs -f studio api inference mediamtx   # follow logs
 docker compose stop                                    # stop, keep data
 docker compose up -d                                   # start again
-git pull && docker compose up -d --build               # see deployment.md before a major upgrade
-docker compose down -v                                 # remove everything, including data
 ```
 
-Workflows, cameras, credentials, alerts, snapshots, uploaded videos, and the signing secret live in named volumes. `down -v` deletes them; [Deployment](deployment.md) explains how to back them up.
+For backups and version upgrades, follow the [deployment guide](deployment.md).
 
 ## Next
 
