@@ -10,7 +10,7 @@
 - מעבד x86 או ARM של 64 סיביות. הזיהוי רץ על המעבד (CPU) כברירת מחדל; GPU עם CUDA הוא אופציונלי ומתואר ב[פריסה](deployment.md#הסקה-על-gpu).
 - פורטים פנויים: `3000` (Studio), `8000` (API), `8554` (RTSP), `8889` (WebRTC) ו-`8189/udp` (WebRTC ICE). PostgreSQL, Valkey, אחסון הווידאו ו-API הבקרה של MediaMTX מאוגדים לממשק ה-loopback בלבד.
 
-קובץ ה-compose מגביל כל שירות. שירות ההסקה (inference) מקבל 4 מעבדים ו-4 GB זיכרון כברירת מחדל; העלו את `INFERENCE_CPUS` ואת `INFERENCE_MEMORY` ב-`.env` עבור יותר מצלמות או מודלים גדולים יותר.
+קובץ ה-Compose מגביל כל שירות. שירות ההסקה (inference) מקבל 4 מעבדים ו-4 GB זיכרון כברירת מחדל; העלו את `INFERENCE_CPUS` ואת `INFERENCE_MEMORY` ב-`.env` עבור יותר מצלמות או מודלים גדולים יותר.
 
 ## התקנה
 

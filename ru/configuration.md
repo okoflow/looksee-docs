@@ -31,10 +31,10 @@ Compose публикует порты MediaMTX из таблицы ниже. П�
 
 | Переменная | По умолчанию | Значение |
 | --- | --- | --- |
-| `MTX_MEDIA_USER` | `media` | Служебный пользователь MediaMTX с правами чтения и публикации. |
-| `MTX_MEDIA_PASSWORD` | обязательна | Пароль сервисной учётной записи для инференса. API проверяет его по запросу MediaMTX при авторизации. |
+| `MTX_MEDIA_USER` | `media` | Служебная учётная запись для чтения потоков камер и управления путями MediaMTX. |
+| `MTX_MEDIA_PASSWORD` | обязательна | Пароль служебной учётной записи MediaMTX. |
 | `MTX_LOGLEVEL` | `info` | Уровень журналирования MediaMTX. |
-| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | Куда MediaMTX обращается за авторизацией. Меняйте только когда API работает вне compose. |
+| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | Куда MediaMTX обращается за авторизацией. Меняйте только когда API работает вне Compose. |
 
 ### Модели и инференс
 
@@ -55,9 +55,9 @@ Compose публикует порты MediaMTX из таблицы ниже. П�
 | Переменная | По умолчанию | Значение |
 | --- | --- | --- |
 | `LICENSE_KEY` | не задана | Лицензионный ключ Enterprise. Не задана или пуста — работает редакция Community. |
-| `DATABASE_URL` | задаётся compose | URL SQLAlchemy, `postgresql+asyncpg://user:password@host:5432/looksee`. |
-| `REDIS_URL` | задаётся compose | URL Valkey, `redis://host:6379/0`. |
-| `MEDIAMTX_API_URL` | задаётся compose | Управляющий API MediaMTX, `http://mediamtx:9997`. |
+| `DATABASE_URL` | задаётся Compose | URL SQLAlchemy, `postgresql+asyncpg://user:password@host:5432/looksee`. |
+| `REDIS_URL` | задаётся Compose | URL Valkey, `redis://host:6379/0`. |
+| `MEDIAMTX_API_URL` | задаётся Compose | Управляющий API MediaMTX, `http://mediamtx:9997`. |
 | `MODELS_DIR` | `/app/models` | Каталог пакетов моделей. |
 | `SNAPSHOTS_DIR` | `/data/snapshots` | Куда действие Snapshot пишет файлы JPEG; отдаются по `/snapshots`. |
 | `SECRET_KEY` | не задана | Корневой секрет для подписи сессий и шифрования учётных данных. Если не задана, секрет генерируется при первом запуске и сохраняется в `SECRET_KEY_FILE`. |
@@ -73,14 +73,14 @@ Compose публикует порты MediaMTX из таблицы ниже. П�
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `looksee`, `STORAGE_PASSWORD` | Учётные данные библиотеки файлов. |
 | `S3_REGION` | `auto` | Регион внешнего бакета; `auto` для Cloudflare R2. |
 | `S3_PREFIX` | пусто | Префикс ключей внутри бакета. |
-| `MEDIA_CACHE_DIR` | задаётся compose | Где кэшируются скачанные файлы для воспроизведения. |
+| `MEDIA_CACHE_DIR` | задаётся Compose | Где кэшируются скачанные файлы для воспроизведения. |
 | `MEDIA_MOUNT_DIR` | `/media` | Где тот же кэш видит MediaMTX. |
 
 ## Инференс
 
 | Переменная | По умолчанию | Значение |
 | --- | --- | --- |
-| `REDIS_URL` | задаётся compose | URL Valkey. |
+| `REDIS_URL` | задаётся Compose | URL Valkey. |
 | `MEDIAMTX_RTSP_URL` | `rtsp://mediamtx:8554` | Откуда читаются пути камер. |
 | `MTX_MEDIA_USER`, `MTX_MEDIA_PASSWORD` | из `.env` | Учётные данные для чтения путей камер. |
 | `RTSP_TRANSPORT` | `tcp` | `tcp` или `udp` для чтения из MediaMTX. |
@@ -97,7 +97,7 @@ Studio читает свою конфигурацию на сервере при
 | `RUNTIME_API_URL` | `http://<WEBRTC_HOST_IP>:<API_PORT>` | Базовый URL API, как его видит браузер. |
 | `RUNTIME_WS_URL` | `ws://<WEBRTC_HOST_IP>:<API_PORT>` | Базовый URL WebSocket, как его видит браузер. |
 | `RUNTIME_MEDIAMTX_WEBRTC_URL` | `http://<WEBRTC_HOST_IP>:<MTX_WEBRTC_PORT>` | URL WebRTC MediaMTX, как его видит браузер. |
-| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | Адрес ссылки **Documentation** в боковой панели; compose закрепляет его за репозиторием документации. |
+| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | Адрес ссылки **Documentation** в боковой панели; Compose закрепляет его за репозиторием документации. |
 | `RUNTIME_GITHUB_URL` | `https://github.com/okoflow/looksee` | Адрес ссылки **GitHub**. |
 | `SERVER_API_URL` | `http://api:8000` | Адрес API, который использует сам сервер Studio для проверки входа. Браузеру не передаётся. |
 

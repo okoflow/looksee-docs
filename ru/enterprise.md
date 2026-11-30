@@ -17,8 +17,8 @@ Looksee поставляется одним набором образов с д�
 
 Задайте ключ в `.env` и перезапустите API:
 
-```bash
-LICENSE_KEY=<your key>
+```dotenv
+LICENSE_KEY='<your license key>'
 ```
 
 ```bash

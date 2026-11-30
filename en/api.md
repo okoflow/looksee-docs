@@ -134,7 +134,7 @@ Webhook, Telegram, Discord, Slack, Email, and MQTT messages queued by the graph;
 
 ### Assets
 
-Available when the asset library is configured, which the compose stack does by default; every call returns `503` while the storage is unreachable.
+Available when the asset library is configured, which the Compose stack does by default; every call returns `503` while the storage is unreachable.
 
 | Method and path             | Description                                         |
 | --------------------------- | --------------------------------------------------- |

@@ -17,8 +17,8 @@ In the Community edition these nodes appear in the palette with a lock and canno
 
 Set the key in `.env` and restart the API:
 
-```bash
-LICENSE_KEY=<your key>
+```dotenv
+LICENSE_KEY='<your license key>'
 ```
 
 ```bash

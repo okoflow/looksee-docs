@@ -31,10 +31,10 @@ Compose publishes the MediaMTX ports listed below. `MTX_LOGLEVEL` and `MTX_AUTHH
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `MTX_MEDIA_USER` | `media` | MediaMTX service user with read and publish rights. |
-| `MTX_MEDIA_PASSWORD` | required | Service password used by inference. The API verifies it when MediaMTX calls back for authorization. |
+| `MTX_MEDIA_USER` | `media` | MediaMTX service account for reading camera streams and managing paths. |
+| `MTX_MEDIA_PASSWORD` | required | Password for the MediaMTX service account. |
 | `MTX_LOGLEVEL` | `info` | MediaMTX log level. |
-| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | Where MediaMTX asks for authorization. Change it only when the API runs outside compose. |
+| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | Where MediaMTX asks for authorization. Change it only when the API runs outside Compose. |
 
 ### Models and inference
 
@@ -55,9 +55,9 @@ The owner sets the lifetime of snapshots, alerts, and finished notification deli
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `LICENSE_KEY` | unset | Enterprise license key. Unset or blank runs the Community edition. |
-| `DATABASE_URL` | set by compose | SQLAlchemy URL, `postgresql+asyncpg://user:password@host:5432/looksee`. |
-| `REDIS_URL` | set by compose | Valkey URL, `redis://host:6379/0`. |
-| `MEDIAMTX_API_URL` | set by compose | MediaMTX control API, `http://mediamtx:9997`. |
+| `DATABASE_URL` | set by Compose | SQLAlchemy URL, `postgresql+asyncpg://user:password@host:5432/looksee`. |
+| `REDIS_URL` | set by Compose | Valkey URL, `redis://host:6379/0`. |
+| `MEDIAMTX_API_URL` | set by Compose | MediaMTX control API, `http://mediamtx:9997`. |
 | `MODELS_DIR` | `/app/models` | Model bundle directory. |
 | `SNAPSHOTS_DIR` | `/data/snapshots` | Where the Snapshot action writes JPEG files; served at `/snapshots`. |
 | `SECRET_KEY` | unset | Root secret for session signing and credential encryption. Unset, a secret is generated on first start and stored in `SECRET_KEY_FILE`. |
@@ -73,14 +73,14 @@ The owner sets the lifetime of snapshots, alerts, and finished notification deli
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `looksee`, `STORAGE_PASSWORD` | Asset library credentials. |
 | `S3_REGION` | `auto` | Region of an external bucket; `auto` for Cloudflare R2. |
 | `S3_PREFIX` | empty | Key prefix inside the bucket. |
-| `MEDIA_CACHE_DIR` | set by compose | Where downloaded assets are cached for playback. |
+| `MEDIA_CACHE_DIR` | set by Compose | Where downloaded assets are cached for playback. |
 | `MEDIA_MOUNT_DIR` | `/media` | Where MediaMTX sees the same cache. |
 
 ## Inference
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `REDIS_URL` | set by compose | Valkey URL. |
+| `REDIS_URL` | set by Compose | Valkey URL. |
 | `MEDIAMTX_RTSP_URL` | `rtsp://mediamtx:8554` | Where camera paths are read from. |
 | `MTX_MEDIA_USER`, `MTX_MEDIA_PASSWORD` | from `.env` | Credentials for reading camera paths. |
 | `RTSP_TRANSPORT` | `tcp` | `tcp` or `udp` for reading from MediaMTX. |
@@ -97,7 +97,7 @@ Studio reads its configuration on the server for every request and passes the pu
 | `RUNTIME_API_URL` | `http://<WEBRTC_HOST_IP>:<API_PORT>` | API base URL as seen from the browser. |
 | `RUNTIME_WS_URL` | `ws://<WEBRTC_HOST_IP>:<API_PORT>` | WebSocket base URL as seen from the browser. |
 | `RUNTIME_MEDIAMTX_WEBRTC_URL` | `http://<WEBRTC_HOST_IP>:<MTX_WEBRTC_PORT>` | MediaMTX WebRTC URL as seen from the browser. |
-| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | Target of the **Documentation** link in the sidebar; compose pins it to the documentation repository. |
+| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | Target of the **Documentation** link in the sidebar; Compose pins it to the documentation repository. |
 | `RUNTIME_GITHUB_URL` | `https://github.com/okoflow/looksee` | Target of the **GitHub** link. |
 | `SERVER_API_URL` | `http://api:8000` | API address used by the Studio server itself for the sign-in guard. Never sent to the browser. |
 

@@ -17,8 +17,8 @@ Looksee מסופקת בסט אחד של אימג'ים עם שתי מהדורות
 
 הגדירו את המפתח ב-`.env` ואתחלו את ה-API:
 
-```bash
-LICENSE_KEY=<your key>
+```dotenv
+LICENSE_KEY='<your license key>'
 ```
 
 ```bash

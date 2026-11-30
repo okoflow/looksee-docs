@@ -20,11 +20,13 @@ Studio, API, MediaMTX의 WebRTC 포트 앞에 둔 리버스 프록시에서 TLS�
 
 ```caddyfile
 studio.example.com {
-    reverse_proxy 127.0.0.1:3000
-}
+    handle_path /looksee-api/* {
+        reverse_proxy 127.0.0.1:8000
+    }
 
-api.example.com {
-    reverse_proxy 127.0.0.1:8000
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
 }
 
 media.example.com {
@@ -36,14 +38,16 @@ media.example.com {
 
 ```bash
 WEBRTC_HOST_IP=203.0.113.10          # the server's public address, for WebRTC media
-RUNTIME_API_URL=https://api.example.com
-RUNTIME_WS_URL=wss://api.example.com
+RUNTIME_API_URL=https://studio.example.com/looksee-api
+RUNTIME_WS_URL=wss://studio.example.com/looksee-api
 RUNTIME_MEDIAMTX_WEBRTC_URL=https://media.example.com
 CORS_ORIGIN_REGEX=^https://studio\.example\.com$
 AUTH_COOKIE_SECURE=true
 ```
 
-세 이름은 등록 가능 도메인 `example.com`을 공유하므로 API가 설정한 세션 쿠키가 Studio의 요청에 함께 전송됩니다. WebRTC 시그널링은 프록시를 거치지만, 미디어 자체는 UDP 포트 `8189`를 통해 `WEBRTC_HOST_IP`로 직접 흐릅니다. 방화벽에서 이 포트를 열고 프록시하지 마십시오.
+예제의 프록시는 기본 호스트 포트를 사용합니다. `WEB_PORT`, `API_PORT`, `MTX_WEBRTC_PORT` 중 하나를 변경했다면 Caddyfile에서도 해당 포트를 바꾸십시오.
+
+Caddy는 HTTP 및 WebSocket 요청을 API에 전달하기 전에 `/looksee-api` 접두사를 제거합니다. Studio와 API의 공개 호스트가 같으므로 브라우저는 Studio 페이지를 열 때도 `looksee_session` 쿠키를 전송합니다. Studio 서버는 내부 주소인 `SERVER_API_URL`을 통해 세션을 확인합니다. WebRTC 시그널링은 프록시를 거칩니다. 브라우저가 `WEBRTC_HOST_IP`로 미디어를 직접 전송할 수 있도록 방화벽에서 `MTX_WEBRTC_ICE_PORT`의 UDP 포트(기본값 `8189`)를 여십시오.
 
 `.env`를 편집한 뒤 영향을 받는 서비스를 재시작합니다.
 
@@ -60,7 +64,7 @@ Compose가 빌드하는 추론 이미지는 CPU에서 모델을 실행합니다.
 | `TARGET` | `cpu` | 설치할 extra: `cpu` 또는 `gpu` |
 | `BASE_IMAGE` | `python:3.12-slim-trixie` | 베이스 이미지. GPU 빌드에는 ONNX Runtime 릴리스와 맞는 CUDA 런타임과 cuDNN, 그리고 Python 3.12가 포함된 이미지가 필요합니다 |
 
-GPU를 통과시키는 compose override로 빌드하고 실행합니다.
+GPU를 통과시키는 Compose override로 빌드하고 실행합니다.
 
 ```yaml
 # compose.gpu.yaml
@@ -135,7 +139,7 @@ fi
 
 ## 업그레이드
 
-기존 소스 디렉터리에서 [변경 이력](changelog.md)을 읽고 [백업](#백업)을 만듭니다. API는 중지한 상태로 두고 PostgreSQL은 실행 상태로 둡니다. API, 추론 서비스, Studio는 같은 Looksee 태그에서 업데이트합니다. 호환되는 MediaMTX 버전은 Compose 파일에 별도로 지정되어 있습니다.
+기존 소스 디렉터리에서 [변경 이력](changelog.md)을 읽고 [백업](#백업)을 만듭니다. API는 중지한 상태로 두고 PostgreSQL은 실행 상태로 둡니다. API, 추론 서비스, Studio는 같은 Looksee 커밋에서 업데이트합니다. 호환되는 MediaMTX 버전은 Compose 파일에 별도로 지정되어 있습니다.
 
 현재 커밋을 저장하고 사용자 수와 워크플로 수를 기록한 다음 PostgreSQL을 중지합니다. 백업과 다음 명령이 모두 성공하면 계속합니다.
 
@@ -168,7 +172,7 @@ docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGR
 
 ### 업그레이드 시 보관 기간
 
-0.4.0의 첫 정리 작업은 기본값으로 30일이 지난 스냅샷, 알림, 완료된 전달 기록을 삭제합니다. 이전의 `*_RETENTION_DAYS` 변수 세 개는 더 이상 보관 기간을 설정하지 않습니다. 오래된 자료를 보존하려면 API를 중지한 상태에서 마이그레이션 `0003`을 적용하고 첫 정리 전에 정책을 설정하세요. 예시 정책은 세 범주를 모두 무기한 보관합니다. 사용자 지정 정책을 유지하려면 각 범주에 기존 일수를 입력합니다.
+0.3.0에서 업그레이드한 뒤 첫 정리 작업은 기본값으로 30일이 지난 스냅샷, 알림, 완료된 전달 기록을 삭제합니다. 이전의 `*_RETENTION_DAYS` 변수 세 개는 더 이상 보관 기간을 설정하지 않습니다. 오래된 자료를 보존하려면 API를 중지한 상태에서 마이그레이션 `0003`을 적용하고 첫 정리 전에 정책을 설정하세요. 예시 정책은 세 범주를 모두 무기한 보관합니다. 사용자 지정 정책을 유지하려면 각 범주에 기존 일수를 입력합니다.
 
 ```bash
 docker compose run --rm --build --no-deps api-migrate

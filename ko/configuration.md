@@ -31,10 +31,10 @@ Compose는 아래 표의 MediaMTX 포트를 호스트에 공개합니다. `MTX_L
 
 | 변수 | 기본값 | 의미 |
 | --- | --- | --- |
-| `MTX_MEDIA_USER` | `media` | 읽기와 송출 권한이 있는 MediaMTX 서비스 사용자. |
-| `MTX_MEDIA_PASSWORD` | 필수 | 추론 서비스가 사용하는 계정의 비밀번호입니다. MediaMTX가 인증을 요청할 때 API가 이 값을 확인합니다. |
+| `MTX_MEDIA_USER` | `media` | 카메라 스트림을 읽고 MediaMTX 경로를 관리하는 서비스 계정. |
+| `MTX_MEDIA_PASSWORD` | 필수 | MediaMTX 서비스 계정의 비밀번호. |
 | `MTX_LOGLEVEL` | `info` | MediaMTX 로그 수준. |
-| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | MediaMTX가 허가를 묻는 주소. API가 compose 밖에서 실행될 때만 바꿉니다. |
+| `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | MediaMTX가 허가를 묻는 주소. API가 Compose 밖에서 실행될 때만 바꿉니다. |
 
 ### 모델과 추론
 
@@ -55,9 +55,9 @@ Compose는 아래 표의 MediaMTX 포트를 호스트에 공개합니다. `MTX_L
 | 변수 | 기본값 | 의미 |
 | --- | --- | --- |
 | `LICENSE_KEY` | 설정 안 함 | Enterprise 라이선스 키. 설정하지 않거나 비어 있으면 Community 에디션으로 실행됩니다. |
-| `DATABASE_URL` | compose가 설정 | SQLAlchemy URL, `postgresql+asyncpg://user:password@host:5432/looksee`. |
-| `REDIS_URL` | compose가 설정 | Valkey URL, `redis://host:6379/0`. |
-| `MEDIAMTX_API_URL` | compose가 설정 | MediaMTX 제어 API, `http://mediamtx:9997`. |
+| `DATABASE_URL` | Compose가 설정 | SQLAlchemy URL, `postgresql+asyncpg://user:password@host:5432/looksee`. |
+| `REDIS_URL` | Compose가 설정 | Valkey URL, `redis://host:6379/0`. |
+| `MEDIAMTX_API_URL` | Compose가 설정 | MediaMTX 제어 API, `http://mediamtx:9997`. |
 | `MODELS_DIR` | `/app/models` | 모델 번들 디렉터리. |
 | `SNAPSHOTS_DIR` | `/data/snapshots` | Snapshot 액션이 JPEG 파일을 쓰는 곳. `/snapshots`에서 제공됩니다. |
 | `SECRET_KEY` | 설정 안 함 | 세션 서명과 자격 증명 암호화의 루트 시크릿. 설정하지 않으면 첫 시작 시 시크릿을 생성해 `SECRET_KEY_FILE`에 저장합니다. |
@@ -69,18 +69,18 @@ Compose는 아래 표의 MediaMTX 포트를 호스트에 공개합니다. `MTX_L
 | `RECONCILE_INTERVAL_SECONDS` | `30` | API가 원하는 카메라 상태를 다시 전파하고 실패한 카메라를 재시도하는 주기. |
 | `RETENTION_INTERVAL_SECONDS` | `3600` | 정리 주기(초). 첫 정리는 API 시작 시 실행됩니다. |
 | `CONSUMER_GROUP` | `api-workers` | 탐지 프레임을 위한 Valkey 스트림 컨슈머 그룹. |
-| `S3_ENDPOINT_URL`, `S3_BUCKET` | `http://storage:9000`, `looksee` | File 카메라용 자산 라이브러리. compose는 내장 저장소를 가리키게 합니다. 외부 S3 호환 버킷을 쓰려면 둘 다 설정합니다. 네이티브 실행에서는 둘 다 설정해야 라이브러리가 활성화됩니다. |
+| `S3_ENDPOINT_URL`, `S3_BUCKET` | `http://storage:9000`, `looksee` | File 카메라용 자산 라이브러리. Compose는 내장 저장소를 가리키게 합니다. 외부 S3 호환 버킷을 쓰려면 둘 다 설정합니다. 네이티브 실행에서는 둘 다 설정해야 라이브러리가 활성화됩니다. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `looksee`, `STORAGE_PASSWORD` | 자산 라이브러리 자격 증명. |
 | `S3_REGION` | `auto` | 외부 버킷의 리전. Cloudflare R2는 `auto`. |
 | `S3_PREFIX` | 비어 있음 | 버킷 안의 키 접두사. |
-| `MEDIA_CACHE_DIR` | compose가 설정 | 재생을 위해 내려받은 자산을 캐시하는 곳. |
+| `MEDIA_CACHE_DIR` | Compose가 설정 | 재생을 위해 내려받은 자산을 캐시하는 곳. |
 | `MEDIA_MOUNT_DIR` | `/media` | MediaMTX가 같은 캐시를 보는 경로. |
 
 ## 추론
 
 | 변수 | 기본값 | 의미 |
 | --- | --- | --- |
-| `REDIS_URL` | compose가 설정 | Valkey URL. |
+| `REDIS_URL` | Compose가 설정 | Valkey URL. |
 | `MEDIAMTX_RTSP_URL` | `rtsp://mediamtx:8554` | 카메라 경로를 읽는 곳. |
 | `MTX_MEDIA_USER`, `MTX_MEDIA_PASSWORD` | `.env`에서 | 카메라 경로를 읽기 위한 자격 증명. |
 | `RTSP_TRANSPORT` | `tcp` | MediaMTX에서 읽을 때 `tcp` 또는 `udp`. |
@@ -97,7 +97,7 @@ Studio는 요청마다 서버에서 구성을 읽고 공개 부분을 브라우�
 | `RUNTIME_API_URL` | `http://<WEBRTC_HOST_IP>:<API_PORT>` | 브라우저에서 보는 API 기본 URL. |
 | `RUNTIME_WS_URL` | `ws://<WEBRTC_HOST_IP>:<API_PORT>` | 브라우저에서 보는 WebSocket 기본 URL. |
 | `RUNTIME_MEDIAMTX_WEBRTC_URL` | `http://<WEBRTC_HOST_IP>:<MTX_WEBRTC_PORT>` | 브라우저에서 보는 MediaMTX WebRTC URL. |
-| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | 사이드바 **Documentation**(문서) 링크의 대상. compose는 문서 저장소로 고정합니다. |
+| `RUNTIME_DOCS_URL` | `https://github.com/okoflow/looksee-docs` | 사이드바 **Documentation**(문서) 링크의 대상. Compose는 문서 저장소로 고정합니다. |
 | `RUNTIME_GITHUB_URL` | `https://github.com/okoflow/looksee` | **GitHub** 링크의 대상. |
 | `SERVER_API_URL` | `http://api:8000` | Studio 서버 자체가 로그인 확인에 쓰는 API 주소. 브라우저에는 전송되지 않습니다. |
 

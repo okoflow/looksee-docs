@@ -76,7 +76,7 @@ To export a D-FINE checkpoint, use the export tooling of the [D-FINE repository]
 
 ## Execution providers
 
-ONNX Runtime picks the first available provider in this order: CUDA, CoreML, CPU. The published inference image contains the CPU build. For NVIDIA GPUs, build the image with the `gpu` extra as described in [Deployment](deployment.md#gpu-inference). When an accelerator cannot open a supported model or process a test frame, inference reopens it on CPU.
+ONNX Runtime picks the first available provider in this order: CUDA, CoreML, CPU. Compose builds the inference image for CPU by default. For NVIDIA GPUs, build the image with the `gpu` extra as described in [Deployment](deployment.md#gpu-inference). When an accelerator cannot open a supported model or process a test frame, inference reopens it on CPU.
 
 In a container with a CPU quota, the inference service caps ONNX Runtime's thread count to the quota so several workers do not oversubscribe the host. `INFERENCE_CPUS` in `.env` sets that quota.
 

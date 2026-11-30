@@ -10,7 +10,7 @@ This page takes Looksee from a fresh machine to a signed-in Studio with a detect
 - A 64-bit x86 or ARM processor. Detection runs on the CPU by default; a CUDA GPU is optional and covered in [Deployment](deployment.md#gpu-inference).
 - Free ports `3000` (Studio), `8000` (API), `8554` (RTSP), `8889` (WebRTC), and `8189/udp` (WebRTC ICE). PostgreSQL, Valkey, the video storage, and the MediaMTX control API bind to the loopback interface only.
 
-The compose file limits every service. The inference service gets 4 CPUs and 4 GB of memory by default; raise `INFERENCE_CPUS` and `INFERENCE_MEMORY` in `.env` for more cameras or larger models.
+The Compose file limits every service. The inference service gets 4 CPUs and 4 GB of memory by default; raise `INFERENCE_CPUS` and `INFERENCE_MEMORY` in `.env` for more cameras or larger models.
 
 ## Install
 

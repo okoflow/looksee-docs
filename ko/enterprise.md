@@ -17,8 +17,8 @@ Community 에디션에서는 이 노드들이 팔레트에 잠금 아이콘과 �
 
 `.env`에 키를 설정하고 API를 재시작합니다.
 
-```bash
-LICENSE_KEY=<your key>
+```dotenv
+LICENSE_KEY='<your license key>'
 ```
 
 ```bash

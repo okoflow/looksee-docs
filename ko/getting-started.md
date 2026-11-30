@@ -10,7 +10,7 @@
 - 64비트 x86 또는 ARM 프로세서. 탐지는 기본적으로 CPU에서 실행됩니다. CUDA GPU는 선택 사항이며 [배포](deployment.md#gpu-추론)에서 다룹니다.
 - 사용 가능한 포트 `3000`(Studio), `8000`(API), `8554`(RTSP), `8889`(WebRTC), `8189/udp`(WebRTC ICE). PostgreSQL, Valkey, 비디오 저장소, MediaMTX 제어 API는 루프백 인터페이스에만 바인딩됩니다.
 
-compose 파일은 모든 서비스에 리소스 제한을 둡니다. 추론 서비스는 기본적으로 CPU 4개와 메모리 4 GB를 받습니다. 카메라를 더 연결하거나 더 큰 모델을 쓰려면 `.env`에서 `INFERENCE_CPUS`와 `INFERENCE_MEMORY`를 높입니다.
+Compose 파일은 모든 서비스에 리소스 제한을 둡니다. 추론 서비스는 기본적으로 CPU 4개와 메모리 4 GB를 받습니다. 카메라를 더 연결하거나 더 큰 모델을 쓰려면 `.env`에서 `INFERENCE_CPUS`와 `INFERENCE_MEMORY`를 높입니다.
 
 ## 설치
 
