@@ -6,7 +6,7 @@
 
 ## שרת ברשת שלכם
 
-הגדירו את `WEBRTC_HOST_IP` ב-`.env` לכתובת שבה המשתמשים מגיעים לשרת, למשל `192.168.1.20`. דפדפנים מתחברים לכתובת זו לווידאו חי, וכתובות `RUNTIME_*` שבברירת המחדל מכוונות את Studio אליה. שנו את סיסמאות הדוגמה, ואז הפעילו את הסטאק:
+הגדירו את `WEBRTC_HOST_IP` ב-`.env` לכתובת שבה המשתמשים מגיעים לשרת, למשל `192.168.1.20`. דפדפנים מתחברים לכתובת זו לווידאו חי, וכתובות `RUNTIME_*` שבברירת המחדל מכוונות את Studio אליה. הגדירו את הסיסמאות לפי [הוראות ההתקנה](getting-started.md#התקנה) והפעילו את השירותים.
 
 ```bash
 docker compose up -d --build
@@ -53,7 +53,7 @@ docker compose up -d
 
 ## הסקה על GPU
 
-אימג' ההסקה המפורסם מריץ מודלים על ה-CPU. ONNX Runtime מעדיף CUDA כשהוא זמין, ולחבילה `looksee-inference` יש תוסף `gpu` שמתקין `onnxruntime-gpu` במקום `onnxruntime`. ה-Dockerfile חושף לכך שני ארגומנטי בנייה:
+אימג' ההסקה שנבנה באמצעות Compose מריץ מודלים על ה-CPU. ONNX Runtime מעדיף CUDA כשהוא זמין, ולחבילה `looksee-inference` יש תוסף `gpu` שמתקין `onnxruntime-gpu` במקום `onnxruntime`. ה-Dockerfile חושף לכך שני ארגומנטי בנייה:
 
 | ארגומנט | ברירת מחדל | מטרה |
 | --- | --- | --- |
@@ -96,70 +96,81 @@ docker compose -f compose.yaml -f compose.gpu.yaml up -d --build inference
 
 ## גיבויים
 
-המצב נשמר בשלושה volumes שכדאי לגבות: `postgres_data`, `api_keys` ו-`storage_data` עם הסרטונים שהועלו, ובנוסף `api_snapshots` אם אתם שומרים תמונות ראיה. Compose מוסיף לשמות ה-volumes קידומת של שם הפרויקט, `looksee` כברירת מחדל.
+מתוך עותק הקוד של ההתקנה הפעילה, עצרו את הכתיבה וצרו גיבוי מחוץ למאגר. הפקודה `pg_dump` משתמשת בשם מסד הנתונים ובתפקיד שמוגדרים בקונטיינר PostgreSQL הפעיל. הפקודה `docker compose cp` מעתיקה את מפתח החתימה ואת הסרטונים שהועלו מתוך קונטיינרי השירותים העצורים של הפרויקט הנוכחי. הריצו את הפקודות באותו מסוף ושמרו את נתיב הספרייה שמודפס בסוף.
 
 ```bash
-# Database
-docker compose exec -T postgres pg_dump -U looksee looksee > looksee.sql
-
-# Signing and encryption secret, and snapshots
-docker run --rm -v looksee_api_keys:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_keys.tgz -C /data .
-docker run --rm -v looksee_api_snapshots:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_snapshots.tgz -C /data .
-
-# Uploaded videos
-docker run --rm -v looksee_storage_data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/storage_data.tgz -C /data .
+umask 077
+backup_dir=$(mktemp -d ../looksee-backup.XXXXXXXX)
+docker compose stop
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$backup_dir/looksee.dump"
+docker compose exec -T postgres pg_restore --list < "$backup_dir/looksee.dump" > /dev/null
+docker compose cp -a api:/data/keys/. - > "$backup_dir/api_keys.tar"
+docker compose cp -a storage:/data/. - > "$backup_dir/storage_data.tar"
+printf '%s\n' "$backup_dir"
 ```
 
-שחזרו לסטאק נקי בהפעלת `postgres` לבדו, טעינת ה-dump באמצעות `psql`, חילוץ הארכיונים אל ה-volumes באותה דרך, ואז הפעלת השאר. הגדרת `SECRET_KEY` ב-`.env` במקום להסתמך על הקובץ שנוצר הופכת את המפתח לחלק מגיבוי התצורה שלכם.
+כדי לגבות גם תמונות מצב של אירועים, העתיקו אותן לפני הפעלת ה-API.
+
+```bash
+docker compose cp -a api:/data/snapshots/. - > "$backup_dir/api_snapshots.tar"
+```
+
+שמרו עם הגיבוי עותק פרטי של `.env` ושל חבילות מותאמות מתוך `models/`. אם הסרטונים מאוחסנים ב-S3 חיצוני, גבו את ה-bucket בנפרד. לאחר גיבוי שגרתי אפשר לחזור לאותה גרסה באמצעות `docker compose up -d`. לקראת שדרוג השאירו את היישום עצור והמשיכו לפי ההוראות בהמשך.
+
+לשחזור בהתקנה חדשה השתמשו בתצורה שנשמרה ובאותו תפקיד של PostgreSQL. הגדירו ב-`backup_dir` את הנתיב לספריית הגיבוי. צרו את קונטיינרי היעד וטענו את הארכיונים לפני הפעלת היישום.
+
+```bash
+docker compose create --build api storage
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
+docker compose cp -a - api:/data/keys < "$backup_dir/api_keys.tar"
+docker compose cp -a - storage:/data < "$backup_dir/storage_data.tar"
+if [ -f "$backup_dir/api_snapshots.tar" ]; then
+  docker compose cp -a - api:/data/snapshots < "$backup_dir/api_snapshots.tar"
+fi
+```
+
+הפעילו את הגרסה ששוחזרה באמצעות `docker compose up -d`. אם השחזור הוא חלק משדרוג מ-0.3.0, השלימו תחילה את שלב הגדרת זמני השמירה שבהמשך.
 
 ## שדרוגים
 
-> [!IMPORTANT]
-> בהתקנה עם PostgreSQL 18 או בשדרוג מ-Looksee 0.3.0 עם נתונים שברצונכם לשמור, בצעו את השלבים שבהמשך לפני הפעלת ה-API החדש.
+קראו את [יומן השינויים](changelog.md) ו[צרו גיבוי](#גיבויים) מתוך הגרסה הישנה. השאירו את ה-API עצור ואת PostgreSQL פועל. עדכנו את ה-API, שירות ההסקה ו-Studio מאותו תג של Looksee. קובץ Compose קובע בנפרד גרסה תואמת של MediaMTX.
+
+שמרו את מזהה הקומיט הנוכחי, רשמו את מספר המשתמשים ותהליכי העבודה, ואז עצרו את PostgreSQL. המשיכו לאחר שהגיבוי והפקודות הבאות הושלמו בהצלחה.
 
 ```bash
-git pull --ff-only
-docker compose up -d --build
-```
-
-השירות `api-migrate` מחיל מיגרציות של מסד הנתונים לפני שה-API מופעל, וה-API, שירות ההסקה, Studio ו-MediaMTX חייבים לרוץ באותה גרסה מכיוון שהחוזים שלהם משתנים יחד. קראו קודם את [יומן השינויים](changelog.md): גרסה עשויה להוסיף משתנה נדרש ל-`.env`, שבלעדיו compose מסרב לעלות. בדקו את `docker compose ps` לאחר מכן.
-
-### מעבר מ-PostgreSQL 18 ל-19
-
-רשמו את מזהה הקומיט הנוכחי של Looksee ועצרו את הכותבים למסד. בעותק הקוד הישן הפעילו רק את PostgreSQL 18, שמרו גיבוי פרטי מחוץ למאגר ורשמו את מספר הרשומות. הפקודות משתמשות בשם המסד והמשתמש של הקונטיינר.
-
-```bash
-git rev-parse HEAD
-docker compose stop
-docker compose up -d --wait postgres
-umask 077
-docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../looksee-pg18.dump
-docker compose exec -T postgres pg_restore --list < ../looksee-pg18.dump > /dev/null
+git rev-parse HEAD > "$backup_dir/looksee-commit"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 docker compose stop postgres
 ```
 
-לאחר שהגיבוי הושלם, עדכנו את עותק הקוד. הגדירו ב-`.env` את `POSTGRES_VOLUME_NAME` לשם volume חדש ופנוי וייחודי להתקנה, למשל `looksee_pg19_data`. שמרו על אותו שם לפרויקט, למסד ולמשתמש ועל שאר ה-volumes. שחזרו את הגיבוי והשוו את ספירת הרשומות לפני חידוש הכתיבה.
+עברו לתג של גרסה 0.4.0.
 
 ```bash
-git pull --ff-only
+git fetch --tags origin
+git switch --detach v0.4.0
+```
+
+### מעבר מ-PostgreSQL 18 ל-19
+
+אם ההתקנה כבר משתמשת ב-PostgreSQL 19, השאירו את ה-volume הקיים, הריצו `docker compose up -d --wait postgres` והמשיכו להגדרת זמני השמירה.
+
+במעבר מ-PostgreSQL 18, הגדירו ב-`.env` את `POSTGRES_VOLUME_NAME` לשם חדש ופנוי של volume ייעודי להתקנה, למשל `looksee_pg19_data`. שמרו על שם פרויקט Compose, שם מסד הנתונים, התפקיד ושאר ה-volumes. הפעילו רק את PostgreSQL 19, שחזרו את הגיבוי והשוו את מספר הרשומות לערכים שנרשמו בגרסה 18.
+
+```bash
 docker compose up -d --wait postgres
-docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../looksee-pg18.dump
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 ```
 
-שמרו את ה-volume של PostgreSQL 18 ואת הגיבוי עד לסיום הבדיקה. לחזרה לגרסה הקודמת לפני חידוש הכתיבה, עצרו את השירותים, חזרו לקומיט שרשמתם ול-volume המקורי והפעילו אותם. במידת הצורך הגדירו את זמני השמירה לפי ההוראות הבאות, ואז הפעילו את כל השירותים.
+שמרו את ה-volume המקורי של PostgreSQL 18 ואת הגיבוי. כדי לחזור לגרסה הישנה לפני חידוש הכתיבה, עצרו את השירותים, חזרו לקומיט השמור ב-`looksee-commit`, החזירו את הגדרת ה-volume הקודמת ב-`.env` והפעילו את הגרסה הישנה.
 
 ### זמני שמירה בעת שדרוג
 
-לאחר השדרוג, הניקוי הראשון עם הפעלת ה-API מוחק כברירת מחדל תמונות מצב, התראות ומשלוחים שהסתיימו לפני יותר מ-30 ימים. שלושת המשתנים הישנים `*_RETENTION_DAYS` כבר אינם נקראים. כדי לשמור נתונים ישנים, הפעילו את PostgreSQL והשאירו את ה-API כבוי בעת החלת מיגרציה `0003`. הדוגמה שומרת את כל שלושת הסוגים ללא הגבלת זמן. למדיניות אחרת הציבו את הערכים הקודמים.
+כברירת מחדל, הניקוי הראשון בגרסה 0.4.0 מוחק תמונות מצב, התראות ומשלוחים שהסתיימו לפני יותר מ-30 יום. שלושת משתני `*_RETENTION_DAYS` הישנים כבר אינם קובעים את זמני השמירה. כדי לשמור נתונים ישנים, השאירו את ה-API עצור, החילו את מיגרציה `0003` וקבעו מדיניות לפני הניקוי הראשון. הדוגמה שומרת את שלוש הקטגוריות ללא הגבלת זמן. למדיניות מותאמת, הציבו לכל קטגוריה את מספר הימים שהוגדר בה בעבר.
 
 ```bash
-docker compose stop api
-docker compose up -d --wait postgres
 docker compose run --rm --build --no-deps api-migrate
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
 INSERT INTO retention_settings (id, snapshots_days, alerts_days, deliveries_days)
@@ -168,7 +179,12 @@ ON CONFLICT (id) DO NOTHING;
 SQL
 ```
 
-לאחר מכן הפעילו את השירותים באמצעות `docker compose up -d --build`. הבעלים יכול לשנות כל תקופה ב-**Settings → Retention**.
+אחרי בדיקת השחזור ומדיניות השמירה, הפעילו את כל השירותים ובדקו את מצבם. הבעלים יכול לשנות בהמשך כל תקופה במסך **Settings → Retention**.
+
+```bash
+docker compose up -d --build
+docker compose ps -a
+```
 
 ## שירותים מקומיים
 

@@ -6,7 +6,7 @@
 
 ## Сервер в вашей сети
 
-Задайте `WEBRTC_HOST_IP` в `.env` равным адресу, по которому пользователи обращаются к серверу, например `192.168.1.20`. Браузеры подключаются к этому адресу за живым видео, а URL `RUNTIME_*` по умолчанию направляют Studio на него. Смените пароли из примера, затем запустите стек:
+Задайте `WEBRTC_HOST_IP` в `.env` равным адресу, по которому пользователи обращаются к серверу, например `192.168.1.20`. Браузеры подключаются к этому адресу за живым видео, а URL `RUNTIME_*` по умолчанию направляют Studio на него. Задайте пароли из [инструкции по установке](getting-started.md#установка) и запустите стек.
 
 ```bash
 docker compose up -d --build
@@ -53,7 +53,7 @@ docker compose up -d
 
 ## Инференс на GPU
 
-Опубликованный образ инференса запускает модели на CPU. ONNX Runtime предпочитает CUDA, когда она доступна, а у пакета `looksee-inference` есть дополнение `gpu`, которое устанавливает `onnxruntime-gpu` вместо `onnxruntime`. Для этого Dockerfile предоставляет два аргумента сборки:
+Образ инференса, который собирает Compose, запускает модели на CPU. ONNX Runtime предпочитает CUDA, когда она доступна, а у пакета `looksee-inference` есть дополнение `gpu`, которое устанавливает `onnxruntime-gpu` вместо `onnxruntime`. Для этого Dockerfile предоставляет два аргумента сборки:
 
 | Аргумент | По умолчанию | Назначение |
 | --- | --- | --- |
@@ -96,70 +96,81 @@ docker compose -f compose.yaml -f compose.gpu.yaml up -d --build inference
 
 ## Резервные копии
 
-Состояние живёт в трёх томах, которые стоит резервировать: `postgres_data`, `api_keys` и `storage_data` с загруженными видео, плюс `api_snapshots`, если вы храните изображения-доказательства. Compose добавляет к именам томов префикс с именем проекта, по умолчанию `looksee`.
+В каталоге действующей установки остановите запись и сохраните резервную копию вне репозитория. `pg_dump` использует имя базы и роль из окружения работающего контейнера PostgreSQL. `docker compose cp` забирает ключ подписи и загруженные видео из остановленных контейнеров текущего проекта. Выполняйте команды в одном терминале и запишите путь, который напечатает последняя команда.
 
 ```bash
-# Database
-docker compose exec -T postgres pg_dump -U looksee looksee > looksee.sql
-
-# Signing and encryption secret, and snapshots
-docker run --rm -v looksee_api_keys:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_keys.tgz -C /data .
-docker run --rm -v looksee_api_snapshots:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_snapshots.tgz -C /data .
-
-# Uploaded videos
-docker run --rm -v looksee_storage_data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/storage_data.tgz -C /data .
+umask 077
+backup_dir=$(mktemp -d ../looksee-backup.XXXXXXXX)
+docker compose stop
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$backup_dir/looksee.dump"
+docker compose exec -T postgres pg_restore --list < "$backup_dir/looksee.dump" > /dev/null
+docker compose cp -a api:/data/keys/. - > "$backup_dir/api_keys.tar"
+docker compose cp -a storage:/data/. - > "$backup_dir/storage_data.tar"
+printf '%s\n' "$backup_dir"
 ```
 
-Восстановление в свежий стек: запустите только `postgres`, загрузите дамп через `psql`, распакуйте архивы в тома тем же способом, затем запустите остальное. Если задать `SECRET_KEY` в `.env` вместо того, чтобы полагаться на сгенерированный файл, ключ становится частью резервной копии вашей конфигурации.
+Если нужно сохранить снимки событий, скопируйте и их до запуска API.
+
+```bash
+docker compose cp -a api:/data/snapshots/. - > "$backup_dir/api_snapshots.tar"
+```
+
+Храните вместе с копией приватный файл `.env` и свои пакеты из `models/`. Внешний S3-бакет сохраните отдельно. После обычного резервного копирования запустите ту же версию командой `docker compose up -d`. Для обновления оставьте приложение остановленным и перейдите к шагам ниже.
+
+Чтобы восстановить данные на новой установке, используйте сохранённую конфигурацию и прежнюю роль PostgreSQL. Запишите путь к резервной копии в `backup_dir`. Создайте целевые контейнеры и загрузите архивы до запуска приложения.
+
+```bash
+docker compose create --build api storage
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
+docker compose cp -a - api:/data/keys < "$backup_dir/api_keys.tar"
+docker compose cp -a - storage:/data < "$backup_dir/storage_data.tar"
+if [ -f "$backup_dir/api_snapshots.tar" ]; then
+  docker compose cp -a - api:/data/snapshots < "$backup_dir/api_snapshots.tar"
+fi
+```
+
+Запустите восстановленную версию командой `docker compose up -d`. При переходе с 0.3.0 сначала настройте сроки хранения по инструкции ниже.
 
 ## Обновления
 
-> [!IMPORTANT]
-> Если у вас PostgreSQL 18 или вы обновляете Looksee 0.3.0 и хотите сохранить архив, выполните инструкции ниже до запуска нового API.
+Прочитайте [историю изменений](changelog.md) и [создайте резервную копию](#резервные-копии) на прежней версии. Оставьте API остановленным, а PostgreSQL запущенным. Обновляйте API, инференс и Studio из одного тега Looksee. В Compose отдельно закреплена совместимая версия MediaMTX.
+
+Сохраните текущий коммит, запишите число пользователей и рабочих процессов, затем остановите PostgreSQL. Продолжайте после успешного создания копии и выполнения этих команд.
 
 ```bash
-git pull --ff-only
-docker compose up -d --build
-```
-
-Сервис `api-migrate` применяет миграции базы данных до запуска API, а API, сервис инференса, Studio и MediaMTX должны работать одной версии, потому что их контракты меняются вместе. Сначала прочитайте [историю изменений](changelog.md): выпуск может добавить обязательную переменную в `.env`, без которой compose не запустится. После обновления проверьте `docker compose ps`.
-
-### Переход с PostgreSQL 18 на 19
-
-Запишите текущий коммит Looksee и остановите запись в базу. На старой версии проекта запустите только PostgreSQL 18, сохраните дамп за пределами репозитория с доступом для владельца и запишите число строк. Команды берут имя базы и пользователя из контейнера.
-
-```bash
-git rev-parse HEAD
-docker compose stop
-docker compose up -d --wait postgres
-umask 077
-docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../looksee-pg18.dump
-docker compose exec -T postgres pg_restore --list < ../looksee-pg18.dump > /dev/null
+git rev-parse HEAD > "$backup_dir/looksee-commit"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 docker compose stop postgres
 ```
 
-После успешного создания дампа обновите репозиторий. В `.env` задайте `POSTGRES_VOLUME_NAME` — новое, ещё не занятое имя тома для этой установки, например `looksee_pg19_data`. Сохраните прежними имя Compose-проекта, базу, пользователя и остальные тома. Восстановите дамп и сверьте число строк до возобновления записи.
+Переключитесь на тег выпуска 0.4.0.
 
 ```bash
-git pull --ff-only
+git fetch --tags origin
+git switch --detach v0.4.0
+```
+
+### Переход с PostgreSQL 18 на 19
+
+Если установка уже использует PostgreSQL 19, сохраните текущий том, выполните `docker compose up -d --wait postgres` и перейдите к срокам хранения.
+
+При переходе с PostgreSQL 18 задайте в `.env` переменную `POSTGRES_VOLUME_NAME` с новым свободным именем тома для этой установки, например `looksee_pg19_data`. Сохраните имя Compose-проекта, роль и имя базы данных, а также остальные тома. Запустите только PostgreSQL 19, восстановите дамп и сравните число записей с результатом на версии 18.
+
+```bash
 docker compose up -d --wait postgres
-docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../looksee-pg18.dump
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 ```
 
-Сохраните том PostgreSQL 18 и дамп до окончания проверки. Для отката до возобновления записи остановите стек, вернитесь на записанный коммит, подключите исходный том и запустите прежнюю версию. При необходимости задайте сроки хранения по инструкции ниже, затем запустите все сервисы.
+Сохраните исходный том PostgreSQL 18 и дамп. Для отката до возобновления записи остановите стек, вернитесь к коммиту из `looksee-commit`, восстановите прежнюю настройку тома в `.env` и запустите старую версию.
 
 ### Сроки хранения при обновлении
 
-После этого обновления первая очистка при запуске API по умолчанию удаляет снимки, оповещения и завершённые доставки старше 30 дней. Старые переменные `*_RETENTION_DAYS` больше не применяются. Чтобы сохранить архив, запустите PostgreSQL и примените миграцию `0003` при остановленном API. Пример сохраняет все три категории бессрочно. Для прежних индивидуальных сроков подставьте свои значения.
+Первая очистка в 0.4.0 по умолчанию удаляет снимки, оповещения и завершённые доставки старше 30 дней. Три прежние переменные `*_RETENTION_DAYS` больше не задают сроки хранения. Чтобы сохранить старые данные, оставьте API остановленным, примените миграцию `0003` и задайте сроки до первой очистки. В примере все три категории хранятся бессрочно. Для своей политики подставьте прежнее число дней в каждой категории.
 
 ```bash
-docker compose stop api
-docker compose up -d --wait postgres
 docker compose run --rm --build --no-deps api-migrate
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
 INSERT INTO retention_settings (id, snapshots_days, alerts_days, deliveries_days)
@@ -168,7 +179,12 @@ ON CONFLICT (id) DO NOTHING;
 SQL
 ```
 
-Затем запустите стек командой `docker compose up -d --build`. Владелец может изменить каждый срок в **Settings → Retention**.
+Проверьте восстановление данных и сроки хранения, затем запустите весь стек и проверьте состояние сервисов. Владелец может изменить каждый срок в **Settings → Retention**.
+
+```bash
+docker compose up -d --build
+docker compose ps -a
+```
 
 ## Нативные сервисы
 

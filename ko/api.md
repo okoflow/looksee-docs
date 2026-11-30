@@ -6,7 +6,7 @@ API는 포트 `8000`의 FastAPI 서비스입니다. Studio가 유일한 기본 �
 
 ## 인증
 
-`/health`, `/auth/*`, `/docs`, `/openapi.json`, 그리고 MediaMTX 콜백 `/internal/media/auth`를 제외한 모든 엔드포인트는 `looksee_session` 쿠키를 요구합니다. 로그인해서 쿠키를 얻고 7일 동안 재사용합니다. `/auth/login`과 `/auth/setup`은 클라이언트당 분당 20회, 전체 분당 100회의 시도를 허용하고 그 뒤에는 `429`로 응답합니다.
+보호된 엔드포인트와 `GET /auth/me`를 사용하려면 로그인해 `looksee_session` 쿠키를 받으세요. 상태 확인 엔드포인트 (`/health`), 대화형 API 문서, OpenAPI 스키마는 공개되어 있습니다. `/auth/status`, `/auth/setup`, `/auth/login`, `/auth/logout`에는 세션이 필요하지 않습니다. MediaMTX는 별도의 `/internal/media/auth` 콜백으로 권한을 확인합니다. 세션은 7일간 유효합니다. 초기 설정과 로그인은 주소당 분당 20회, 전체 분당 100회까지 허용하며 초과하면 `429`를 반환합니다.
 
 ```bash
 curl -c cookies.txt -H 'content-type: application/json' \
@@ -65,7 +65,7 @@ curl -b cookies.txt http://127.0.0.1:8000/workflows
 | `GET /models` | 발견된 모델 번들: `id`, `name`, `classes`(`class_id`, `label`, `event_kind`), `recommended_confidence_threshold` |
 | `GET /models/library` | 라이브러리 모델, 설치 상태, 다운로드한 바이트 수, 마지막 오류. |
 | `POST /models/library/{model_id}/install` | 소유자 전용. 백그라운드 다운로드를 시작하고 `202`를 반환합니다. |
-| `DELETE /models/{model_id}` | 소유자 전용. 설치된 번들을 삭제하고 `204`를 반환합니다. 다운로드 중이거나 참조하는 워크플로가 있으면 `409`를 반환합니다. |
+| `DELETE /models/{model_id}` | 소유자 전용. 설치된 번들을 삭제하고 `204`를 반환합니다. 다운로드·삭제 중이거나 해당 모델을 참조하는 워크플로가 있으면 `409`를 반환합니다. |
 
 ### 보관 기간
 
@@ -73,6 +73,7 @@ curl -b cookies.txt http://127.0.0.1:8000/workflows
 | --- | --- |
 | `GET /settings/retention` | 로그인한 사용자에게 현재 보관 정책을 반환합니다. |
 | `PUT /settings/retention` | 소유자 전용. `snapshots_days`, `alerts_days`, `deliveries_days`(0~3650)를 저장합니다. |
+| `PATCH /settings/retention` | 소유자 전용. 지정한 보관 기간(0~3650일)을 변경하고 저장된 정책을 반환합니다. 생략한 필드는 값을 유지하며 빈 객체를 보내면 현재 정책을 반환합니다. |
 
 ### 워크플로
 

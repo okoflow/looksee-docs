@@ -31,7 +31,7 @@ docker compose logs -f api inference mediamtx studio
 התראות מגיעות אבל התמונה שחורה או מציגה **Connection disconnected**.
 
 - **`WEBRTC_HOST_IP` שגוי.** הוא חייב להיות הכתובת שהדפדפן יכול להגיע אליה. הערך מוטבע במועמדי WebRTC; `127.0.0.1` עובד רק על השרת עצמו.
-- **פורט UDP `8189` חסום** בין הדפדפן לשרת. מדיית WebRTC אינה עוברת דרך פרוקסי ה-HTTP.
+- **פורט ה-UDP שמוגדר ב-`MTX_WEBRTC_ICE_PORT` (ברירת מחדל `8189`) חסום** בין הדפדפן לשרת. מדיית WebRTC אינה עוברת דרך פרוקסי ה-HTTP.
 - **הזרם הוא H.265.** דפדפנים אינם מנגנים אותו דרך WebRTC. העבירו את המצלמה ל-H.264 או השתמשו בזרם המשנה; הזיהוי ממשיך לעבוד בכל מקרה.
 - **No active stream** במצלמת Browser webcam פירושו שעדיין אין מפרסם.
 - **מקורות שונים.** אם Studio ו-MediaMTX מוגשים בסכמות שונות (Studio ב-`https`, MediaMTX ב-`http`), הדפדפן חוסם את החיבור. העבירו את שניהם דרך פרוקסי, כמו ב[פריסה](deployment.md#tls-עם-פרוקסי-הפוך).
@@ -102,4 +102,4 @@ docker compose exec postgres psql -U looksee -d looksee -c "DELETE FROM users;"
 
 ## פורט כבר בשימוש
 
-שנו את פורט המארח ב-`.env`: `WEB_PORT`, `API_PORT`, `POSTGRES_PORT`, `REDIS_PORT`, `STORAGE_PORT`, `MTX_RTSP_PORT`, `MTX_WEBRTC_PORT`, `MTX_WEBRTC_ICE_PORT`. כאשר `MTX_WEBRTC_PORT` משתנה, הגדירו את `RUNTIME_MEDIAMTX_WEBRTC_URL` בהתאם.
+שנו את פורט המארח ב-`.env` לפי [טבלת הפורטים](configuration.md#פורטים). Compose בונה את כתובת המדיה של Studio מתוך `WEBRTC_HOST_IP` ו-`MTX_WEBRTC_PORT`. עדכנו את `RUNTIME_MEDIAMTX_WEBRTC_URL` רק אם קבעתם במפורש כתובת ציבורית, למשל עבור פרוקסי הפוך. `MTX_WEBRTC_ICE_PORT` קובע את פורט ה-UDP ש-MediaMTX מפרסם לדפדפנים. אפשרו תעבורה לפורט זה בחומת האש.

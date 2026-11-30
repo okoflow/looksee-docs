@@ -6,7 +6,7 @@ The API is a FastAPI service on port `8000`. Studio is its only built-in client,
 
 ## Authentication
 
-All endpoints except `/health`, `/auth/*`, `/docs`, `/openapi.json`, and the MediaMTX callback `/internal/media/auth` require the `looksee_session` cookie. Obtain it by signing in and reuse it for seven days; `/auth/login` and `/auth/setup` accept 20 attempts per client and 100 in total per minute, then answer `429`:
+Sign in to obtain the `looksee_session` cookie for protected endpoints, including `GET /auth/me`. The health endpoint (`/health`), interactive API documentation and OpenAPI schema are public. `/auth/status`, `/auth/setup`, `/auth/login` and `/auth/logout` work without a session. MediaMTX uses its own authorization callback at `/internal/media/auth`. Sessions last seven days. Setup and sign-in allow 20 attempts per client address and 100 total per minute, then return `429`.
 
 ```bash
 curl -c cookies.txt -H 'content-type: application/json' \
@@ -65,7 +65,7 @@ Errors return JSON with a `detail` message. Workflow graph errors add a stable `
 | `GET /models` | Discovered bundles: `id`, `name`, `classes` (`class_id`, `label`, `event_kind`), `recommended_confidence_threshold` |
 | `GET /models/library` | Library models, installation state, downloaded bytes, and last error. |
 | `POST /models/library/{model_id}/install` | Owner only. Starts a background download and returns `202`. |
-| `DELETE /models/{model_id}` | Owner only. Removes an installed bundle and returns `204`. A running download or a referencing workflow returns `409`. |
+| `DELETE /models/{model_id}` | Owner only. Removes an installed bundle and returns `204`. A download, another removal, or a workflow referencing the model returns `409`. |
 
 ### Retention
 
@@ -73,6 +73,7 @@ Errors return JSON with a `detail` message. Workflow graph errors add a stable `
 | --- | --- |
 | `GET /settings/retention` | Return the retention policy to a signed-in user. |
 | `PUT /settings/retention` | Owner only. Save `snapshots_days`, `alerts_days`, and `deliveries_days` (0–3650). |
+| `PATCH /settings/retention` | Owner only. Update selected periods (0–3650 days) and return the stored policy. Omitted fields keep their values. An empty object returns the current policy. |
 
 ### Workflows
 

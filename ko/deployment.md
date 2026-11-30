@@ -6,7 +6,7 @@
 
 ## 네트워크 내 서버
 
-`.env`의 `WEBRTC_HOST_IP`를 사용자가 서버에 접근하는 주소, 예를 들어 `192.168.1.20`으로 설정합니다. 브라우저는 실시간 영상을 위해 이 주소에 연결하고, 기본 `RUNTIME_*` URL은 Studio를 이 주소로 향하게 합니다. 예제 비밀번호를 바꾼 뒤 스택을 시작합니다.
+`.env`의 `WEBRTC_HOST_IP`를 사용자가 서버에 접근하는 주소, 예를 들어 `192.168.1.20`으로 설정합니다. 브라우저는 실시간 영상을 위해 이 주소에 연결하고, 기본 `RUNTIME_*` URL은 Studio를 이 주소로 향하게 합니다. [설치 안내](getting-started.md#설치)에 따라 비밀번호를 설정한 뒤 스택을 시작합니다.
 
 ```bash
 docker compose up -d --build
@@ -53,7 +53,7 @@ docker compose up -d
 
 ## GPU 추론
 
-공개된 추론 이미지는 CPU에서 모델을 실행합니다. ONNX Runtime은 CUDA가 있으면 이를 우선 사용하며, `looksee-inference` 패키지에는 `onnxruntime` 대신 `onnxruntime-gpu`를 설치하는 `gpu` extra가 있습니다. Dockerfile은 이를 위해 두 빌드 인수를 제공합니다.
+Compose가 빌드하는 추론 이미지는 CPU에서 모델을 실행합니다. ONNX Runtime은 CUDA가 있으면 이를 우선 사용하며, `looksee-inference` 패키지에는 `onnxruntime` 대신 `onnxruntime-gpu`를 설치하는 `gpu` extra가 있습니다. Dockerfile은 이를 위해 두 빌드 인수를 제공합니다.
 
 | 인수 | 기본값 | 용도 |
 | --- | --- | --- |
@@ -96,70 +96,81 @@ docker compose -f compose.yaml -f compose.gpu.yaml up -d --build inference
 
 ## 백업
 
-상태는 백업할 가치가 있는 세 볼륨 `postgres_data`, `api_keys`, 그리고 업로드한 비디오가 있는 `storage_data`에 있으며, 증거 이미지를 보관한다면 `api_snapshots`도 포함됩니다. Compose는 볼륨 이름 앞에 프로젝트 이름을 붙이며, 기본값은 `looksee`입니다.
+현재 배포한 소스 디렉터리에서 쓰기를 중단하고 저장소 외부에 백업을 만듭니다. `pg_dump`는 실행 중인 PostgreSQL 컨테이너에 설정된 데이터베이스 이름과 역할을 사용합니다. `docker compose cp`는 현재 프로젝트에서 정지한 서비스 컨테이너를 통해 서명 키와 업로드한 동영상을 복사합니다. 같은 셸에서 명령을 실행하고 마지막에 출력되는 백업 경로를 기록하세요.
 
 ```bash
-# Database
-docker compose exec -T postgres pg_dump -U looksee looksee > looksee.sql
-
-# Signing and encryption secret, and snapshots
-docker run --rm -v looksee_api_keys:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_keys.tgz -C /data .
-docker run --rm -v looksee_api_snapshots:/data -v "$PWD":/backup alpine \
-  tar czf /backup/api_snapshots.tgz -C /data .
-
-# Uploaded videos
-docker run --rm -v looksee_storage_data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/storage_data.tgz -C /data .
+umask 077
+backup_dir=$(mktemp -d ../looksee-backup.XXXXXXXX)
+docker compose stop
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$backup_dir/looksee.dump"
+docker compose exec -T postgres pg_restore --list < "$backup_dir/looksee.dump" > /dev/null
+docker compose cp -a api:/data/keys/. - > "$backup_dir/api_keys.tar"
+docker compose cp -a storage:/data/. - > "$backup_dir/storage_data.tar"
+printf '%s\n' "$backup_dir"
 ```
 
-새 스택으로 복원하려면 `postgres`만 먼저 시작하고, `psql`로 덤프를 불러오고, 같은 방식으로 아카이브를 볼륨에 풀어 넣은 뒤, 나머지를 시작합니다. 생성된 파일에 의존하는 대신 `.env`에 `SECRET_KEY`를 설정하면 키가 구성 백업의 일부가 됩니다.
+이벤트 스냅샷도 보존하려면 API를 다시 시작하기 전에 스냅샷 볼륨을 백업합니다.
+
+```bash
+docker compose cp -a api:/data/snapshots/. - > "$backup_dir/api_snapshots.tar"
+```
+
+`.env`와 `models/`의 사용자 지정 번들은 백업과 함께 비공개로 보관하세요. 외부 S3를 사용한다면 해당 버킷은 별도로 백업합니다. 일반 백업을 마친 뒤에는 `docker compose up -d`로 같은 릴리스를 다시 시작합니다. 업그레이드할 때는 애플리케이션을 중지한 채 아래 절차로 넘어갑니다.
+
+새 설치에 복원할 때는 저장해 둔 구성과 기존 PostgreSQL 역할을 사용합니다. `backup_dir`에 백업 디렉터리 경로를 지정합니다. 대상 서비스 컨테이너를 만든 다음 애플리케이션을 시작하기 전에 아카이브를 복원합니다.
+
+```bash
+docker compose create --build api storage
+docker compose up -d --wait postgres
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
+docker compose cp -a - api:/data/keys < "$backup_dir/api_keys.tar"
+docker compose cp -a - storage:/data < "$backup_dir/storage_data.tar"
+if [ -f "$backup_dir/api_snapshots.tar" ]; then
+  docker compose cp -a - api:/data/snapshots < "$backup_dir/api_snapshots.tar"
+fi
+```
+
+`docker compose up -d`로 복원된 릴리스를 시작합니다. 0.3.0에서 업그레이드하는 과정이라면 먼저 아래의 보관 기간 설정을 마칩니다.
 
 ## 업그레이드
 
-> [!IMPORTANT]
-> PostgreSQL 18을 사용 중이거나 Looksee 0.3.0의 기존 기록을 보관하려면 새 API를 시작하기 전에 아래 단계를 따르세요.
+기존 소스 디렉터리에서 [변경 이력](changelog.md)을 읽고 [백업](#백업)을 만듭니다. API는 중지한 상태로 두고 PostgreSQL은 실행 상태로 둡니다. API, 추론 서비스, Studio는 같은 Looksee 태그에서 업데이트합니다. 호환되는 MediaMTX 버전은 Compose 파일에 별도로 지정되어 있습니다.
+
+현재 커밋을 저장하고 사용자 수와 워크플로 수를 기록한 다음 PostgreSQL을 중지합니다. 백업과 다음 명령이 모두 성공하면 계속합니다.
 
 ```bash
-git pull --ff-only
-docker compose up -d --build
-```
-
-`api-migrate` 서비스가 API 시작 전에 데이터베이스 마이그레이션을 적용합니다. API, 추론 서비스, Studio, MediaMTX는 계약이 함께 바뀌므로 같은 버전으로 실행해야 합니다. 먼저 [변경 이력](changelog.md)을 읽으십시오. 릴리스가 `.env`에 필수 변수를 추가할 수 있으며, 그 변수 없이는 compose가 시작을 거부합니다. 이후 `docker compose ps`를 확인합니다.
-
-### PostgreSQL 18에서 19로 업그레이드
-
-현재 Looksee 커밋을 기록하고 데이터 쓰기를 중지합니다. 이전 버전의 코드에서 PostgreSQL 18만 시작한 뒤 소유자만 접근할 수 있는 덤프를 저장소 바깥에 저장하고 행 수를 기록합니다. 다음 명령은 컨테이너에 설정된 데이터베이스 이름과 계정을 사용합니다.
-
-```bash
-git rev-parse HEAD
-docker compose stop
-docker compose up -d --wait postgres
-umask 077
-docker compose exec -T postgres sh -ec 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > ../looksee-pg18.dump
-docker compose exec -T postgres pg_restore --list < ../looksee-pg18.dump > /dev/null
+git rev-parse HEAD > "$backup_dir/looksee-commit"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 docker compose stop postgres
 ```
 
-덤프가 성공하면 코드를 업데이트합니다. `.env`의 `POSTGRES_VOLUME_NAME`을 `looksee_pg19_data`처럼 이 설치에서만 사용할 새 볼륨 이름으로 설정합니다. Compose 프로젝트 이름, 데이터베이스 이름, 계정 및 다른 볼륨은 기존 값을 사용합니다. 덤프를 복원하고 행 수를 비교한 다음 쓰기를 재개합니다.
+0.4.0 릴리스 태그로 전환합니다.
 
 ```bash
-git pull --ff-only
+git fetch --tags origin
+git switch --detach v0.4.0
+```
+
+### PostgreSQL 18에서 19로 업그레이드
+
+이미 PostgreSQL 19를 사용한다면 현재 볼륨을 유지하고 `docker compose up -d --wait postgres`를 실행한 뒤 보관 기간 설정으로 넘어갑니다.
+
+PostgreSQL 18에서 이전할 때는 `.env`의 `POSTGRES_VOLUME_NAME`에 이 설치에서 사용할 새 볼륨 이름(예: `looksee_pg19_data`)을 지정합니다. 기존 Compose 프로젝트 이름, 데이터베이스 이름과 역할, 나머지 볼륨은 유지합니다. PostgreSQL 19만 시작해서 덤프를 복원하고, 결과를 버전 18에서 기록한 행 수와 비교합니다.
+
+```bash
 docker compose up -d --wait postgres
-docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../looksee-pg18.dump
+docker compose exec -T postgres sh -ec 'exec pg_restore --exit-on-error --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$backup_dir/looksee.dump"
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM workflows) AS workflows"'
 ```
 
-검증이 끝날 때까지 PostgreSQL 18 볼륨과 덤프를 보관합니다. 쓰기를 재개하기 전에 롤백하려면 서비스를 중지하고 기록한 커밋과 원래 볼륨으로 돌아가 다시 시작합니다. 필요하면 아래에서 보관 기간을 설정한 뒤 전체 서비스를 시작하세요.
+원래 PostgreSQL 18 볼륨과 덤프를 보관합니다. 쓰기를 재개하기 전에 롤백하려면 스택을 중지하고 `looksee-commit`에 저장한 커밋으로 돌아간 다음 `.env`의 볼륨 설정을 원래 값으로 복원하고 기존 스택을 시작합니다.
 
 ### 업그레이드 시 보관 기간
 
-업그레이드한 API를 처음 시작하면 기본값에 따라 30일이 지난 스냅샷, 알림, 완료된 전달 기록이 삭제됩니다. 기존 `*_RETENTION_DAYS` 변수 세 개는 더 이상 적용되지 않습니다. 기존 기록을 보관하려면 PostgreSQL을 시작하고 API를 중지한 상태에서 마이그레이션 `0003`을 적용하세요. 예시는 세 범주를 모두 무기한 보관합니다. 개별 보관 기간을 유지하려면 기존 값을 넣으세요.
+0.4.0의 첫 정리 작업은 기본값으로 30일이 지난 스냅샷, 알림, 완료된 전달 기록을 삭제합니다. 이전의 `*_RETENTION_DAYS` 변수 세 개는 더 이상 보관 기간을 설정하지 않습니다. 오래된 자료를 보존하려면 API를 중지한 상태에서 마이그레이션 `0003`을 적용하고 첫 정리 전에 정책을 설정하세요. 예시 정책은 세 범주를 모두 무기한 보관합니다. 사용자 지정 정책을 유지하려면 각 범주에 기존 일수를 입력합니다.
 
 ```bash
-docker compose stop api
-docker compose up -d --wait postgres
 docker compose run --rm --build --no-deps api-migrate
 docker compose exec -T postgres sh -ec 'exec psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
 INSERT INTO retention_settings (id, snapshots_days, alerts_days, deliveries_days)
@@ -168,7 +179,12 @@ ON CONFLICT (id) DO NOTHING;
 SQL
 ```
 
-이후 `docker compose up -d --build`로 전체 서비스를 시작합니다. 소유자는 **Settings → Retention**에서 각 기간을 변경할 수 있습니다.
+복원 결과와 보관 정책을 확인한 뒤 전체 스택을 시작하고 서비스 상태를 점검합니다. 이후 소유자는 **Settings → Retention**에서 각 기간을 조정할 수 있습니다.
+
+```bash
+docker compose up -d --build
+docker compose ps -a
+```
 
 ## 네이티브 서비스
 
