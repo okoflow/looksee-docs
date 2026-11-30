@@ -8,31 +8,43 @@ Looksee is configured through environment variables. With Docker Compose they co
 
 These variables shape the stack itself: images, ports, passwords, and resource limits.
 
+### Network and images
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `WEBRTC_HOST_IP` | required | Address browsers use to reach MediaMTX for live video: `127.0.0.1` on one machine, the LAN address on a server. Also the default host in the `RUNTIME_*` URLs. |
-| `POSTGRES_PASSWORD` | required | Database password. |
-| `MTX_MEDIA_PASSWORD` | required | Password of the MediaMTX service user, shared by the API, the inference service, and MediaMTX. Never sent to browsers. |
-| `MTX_MEDIA_USER` | `media` | MediaMTX service user with read and publish rights. |
-| `STORAGE_PASSWORD` | required | Secret key of the bundled video storage; the access key is `looksee`. |
-| `STORAGE_PORT` | `9000` | Host port for the storage's S3 API, bound to `127.0.0.1`. |
+| `REGISTRY`, `TAG` | `looksee`, `latest` | Image name prefix and tag for the three application images. |
+
+### Database and storage
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_DB` | `looksee` | Database user and name. |
-| `POSTGRES_PORT` | `5432` | Host port for PostgreSQL, bound to `127.0.0.1`. |
+| `POSTGRES_PASSWORD` | required | Database password. |
 | `POSTGRES_VOLUME_NAME` | project-specific | Use a fresh volume for a major upgrade. The default is the current Compose project's `postgres_data` volume. |
-| `REDIS_PORT` | `6379` | Host port for Valkey, bound to `127.0.0.1`. |
 | `REDIS_MAXMEMORY` | `512mb` | Valkey memory limit; the eviction policy is `noeviction`. |
-| `MTX_RTSP_PORT` | `8554` | RTSP port. |
-| `MTX_WEBRTC_PORT` | `8889` | WebRTC signalling and playback port. |
-| `MTX_WEBRTC_ICE_PORT` | `8189` | WebRTC media port (UDP). |
+| `STORAGE_PASSWORD` | required | Secret key of the bundled video storage; the access key is `looksee`. |
+
+### MediaMTX
+
+Compose publishes the MediaMTX ports listed below. `MTX_LOGLEVEL` and `MTX_AUTHHTTPADDRESS` configure the media server. Looksee's API connects to its control API with `MEDIAMTX_API_URL`, and inference reads video with `MEDIAMTX_RTSP_URL`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MTX_MEDIA_USER` | `media` | MediaMTX service user with read and publish rights. |
+| `MTX_MEDIA_PASSWORD` | required | Service password used by inference. The API verifies it when MediaMTX calls back for authorization. |
 | `MTX_LOGLEVEL` | `info` | MediaMTX log level. |
 | `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | Where MediaMTX asks for authorization. Change it only when the API runs outside compose. |
-| `API_PORT` | `8000` | Host port for the API. |
-| `WEB_PORT` | `3000` | Host port for Studio. |
+
+### Models and inference
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DEFAULT_MODEL_ID` | `dfine-s-coco` | Directory name inside a custom startup archive. |
 | `DEFAULT_MODEL_URL` | release archive | Archive URL used by `models-init`. An empty value disables the automatic download. |
 | `DEFAULT_MODEL_SHA256` | release checksum | Pinned SHA-256 of the default archive. Set it with a custom URL. |
 | `INFERENCE_CPUS` | `4.0` | CPU limit of the inference container; also caps ONNX Runtime threads. |
 | `INFERENCE_MEMORY` | `4g` | Memory limit of the inference container. |
-| `REGISTRY`, `TAG` | `looksee`, `latest` | Image name prefix and tag for the three application images. |
 
 Other services are limited too: `api` 2 CPUs and 1 GB, `postgres` 2 CPUs and 2 GB, `mediamtx` 2 CPUs and 1 GB, `storage` 2 CPUs and 1 GB, `redis` 1 CPU and 768 MB, `studio` 1 CPU and 512 MB. Edit `compose.yaml` or add an override file to change them.
 
@@ -93,28 +105,28 @@ Behind a reverse proxy, set the three `RUNTIME_*` URLs to the public addresses; 
 
 ## Ports
 
-| Port       | Service  | Bound to       | Purpose                        |
-| ---------- | -------- | -------------- | ------------------------------ |
-| `3000`     | studio   | all interfaces | Web interface                  |
-| `8000`     | api      | all interfaces | HTTP API and WebSocket         |
-| `8554`     | mediamtx | all interfaces | RTSP                           |
-| `8889`     | mediamtx | all interfaces | WebRTC signalling and playback |
-| `8189/udp` | mediamtx | all interfaces | WebRTC media                   |
-| `9997`     | mediamtx | `127.0.0.1`    | MediaMTX control API           |
-| `9000`     | storage  | `127.0.0.1`    | S3 API of the video storage    |
-| `5432`     | postgres | `127.0.0.1`    | PostgreSQL                     |
-| `6379`     | redis    | `127.0.0.1`    | Valkey                         |
+| Port       | Service  | Bound to       | Purpose                        | Port variable |
+| ---------- | -------- | -------------- | ------------------------------ | --- |
+| `3000` | `studio` | all interfaces | Web interface | `WEB_PORT` |
+| `8000` | `api` | all interfaces | HTTP API and WebSocket | `API_PORT` |
+| `8554` | `mediamtx` | all interfaces | RTSP | `MTX_RTSP_PORT` |
+| `8889` | `mediamtx` | all interfaces | WebRTC signalling and playback | `MTX_WEBRTC_PORT` |
+| `8189/udp` | `mediamtx` | all interfaces | WebRTC media | `MTX_WEBRTC_ICE_PORT` |
+| `9997` | `mediamtx` | `127.0.0.1` | MediaMTX control API | — |
+| `9000` | `storage` | `127.0.0.1` | S3 API of the video storage | `STORAGE_PORT` |
+| `5432` | `postgres` | `127.0.0.1` | PostgreSQL | `POSTGRES_PORT` |
+| `6379` | `redis` | `127.0.0.1` | Valkey | `REDIS_PORT` |
 
 ## Volumes
 
 | Volume            | Service        | Contents                                                          |
 | ----------------- | -------------- | ----------------------------------------------------------------- |
-| `postgres_data`   | postgres       | Workflows, cameras, credentials, alerts, users, queued deliveries |
-| `storage_data`    | storage        | Uploaded video files for File cameras                             |
-| `redis_data`      | redis          | Detection stream and command channels; safe to lose               |
-| `api_snapshots`   | api            | Snapshot JPEG files                                               |
-| `api_keys`        | api            | The generated `secret.key`                                        |
+| `postgres_data` | `postgres` | Workflows, cameras, credentials, alerts, users, queued deliveries |
+| `storage_data` | `storage` | Uploaded video files for File cameras |
+| `redis_data` | `redis` | Detection stream and command channels; safe to lose |
+| `api_snapshots` | `api` | Snapshot JPEG files |
+| `api_keys` | `api` | The generated `secret.key` |
 | `media-cache`     | api, mediamtx  | Cached video files for File cameras                               |
-| `./models` (bind) | models-init, api, inference | Model bundles. The API writes them, inference reads them. |
+| `./models` (bind) | `models-init`, `api`, `inference` | Model bundles. The API writes them, inference reads them. |
 
 `postgres_data`, `api_keys`, and `storage_data` hold the state worth backing up; without the secret, stored credentials cannot be decrypted and every session is signed out. [Deployment](deployment.md#backups) describes a backup routine.

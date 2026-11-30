@@ -27,7 +27,7 @@ The **Alerts** tab lists alerts recorded by the Alert action for this workflow, 
 
 ![The Alerts tab with snapshot thumbnails](../images/alerts.png)
 
-Severity is set on the Alert node: **info**, **warning**, or **critical**. The alert's **cooldown** suppresses repeats per camera within the window; `0` records every event. Alerts stay until deleted, so long-running instances should clear them from time to time through `DELETE /alerts`.
+The **Alert** node sets severity to **info**, **warning**, or **critical**. Its **cooldown** suppresses repeated alerts per camera. Set it to `0` to record every event. **Settings → Retention** controls how long alerts are kept.
 
 New alerts and camera errors also surface as notifications in the corner of Studio while the workflow's pages are open.
 
@@ -45,4 +45,4 @@ Studio does not show deliveries. `GET /deliveries?status=failed` lists recent fa
 
 ## Realtime access
 
-Everything the monitor shows comes from one WebSocket per camera, `/ws/cameras/{camera_id}`. Scripts can subscribe to the same stream; the messages are documented in [API](api.md#websocket).
+Each camera's WebSocket at `/ws/cameras/{camera_id}` carries live events, detections, and status updates. The monitor reads alert history from `GET /alerts` and plays video over WebRTC. See the [WebSocket messages](api.md#websocket).

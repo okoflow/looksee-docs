@@ -31,10 +31,10 @@ cp .env.example .env
 
 ```bash
 docker compose up -d --build
-docker compose ps
+docker compose ps -a
 ```
 
-הבנייה הראשונה מורידה אימג'ים בסיסיים וחבילות Python ו-Node ונמשכת כמה דקות. `docker compose ps` מציג כל שירות במצב `healthy` כשהסטאק מוכן: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference` ו-`studio`. השירותים החד-פעמיים `models-init`, `storage-init`, `api-migrate` ו-`media-cache-init` מסתיימים אחרי שהם משלימים את עבודתם.
+השירותים הקבועים אמורים לפעול ובדיקות התקינות שלהם אמורות לעבור. השירותים `models-init`,‏ `storage-init`,‏ `api-migrate` ו-`media-cache-init` אמורים להסתיים עם קוד יציאה 0.
 
 ## יצירת חשבון הבעלים
 
@@ -47,26 +47,7 @@ docker compose ps
 
 ## הוספת מודל זיהוי
 
-בהתקנה חדשה Compose מוריד את **General objects (COCO)**, מודל D-FINE-S לזיהוי 80 מחלקות. הוא מופיע במסך **Models** ב-Studio. אם המכונה הייתה מנותקת, הבעלים יכול לבחור **Download**. כדי להשתמש במודל מותאם, שמרו את שני הקבצים שלו בתיקייה תחת `models/`.
-
-```text
-models/
-└── ppe-helmets/
-    ├── manifest.json
-    └── model.onnx
-```
-
-`model.onnx` הוא מודל D-FINE שיוצא ל-ONNX. `manifest.json` נותן למודל שם ומפרט את המחלקות שלו:
-
-```json
-{
-  "name": "Safety gear (PPE)",
-  "labels": ["head", "helmet", "vest"],
-  "recommended_confidence_threshold": 0.4
-}
-```
-
-ה-API מגלה חבילה חדשה בבקשה הבאה. כל תווית הופכת לסוג אירוע, למשל `HELMET_DETECTED`. פורמט המניפסט והייצוא מתוארים ב[מודלים](models.md).
+פתחו את **Models** ב-Studio ובדקו שהמודל **General objects (COCO)** מותקן. זהו מודל D-FINE-S שמזהה 80 מחלקות. אם לא היה חיבור לרשת בהפעלה הראשונה, הבעלים יכול לבחור **Download**. להתקנת גלאי משלכם ראו את [המדריך לחבילות מודלים](models.md).
 
 ## בדיקת הסטאק
 
@@ -83,11 +64,9 @@ docker compose logs -f api inference
 docker compose logs -f studio api inference mediamtx   # follow logs
 docker compose stop                                    # stop, keep data
 docker compose up -d                                   # start again
-git pull && docker compose up -d --build               # לפני שדרוג גרסה ראשית עיינו ב-deployment.md
-docker compose down -v                                 # remove everything, including data
 ```
 
-תהליכי עבודה, מצלמות, אישורי גישה, התראות, תמונות מצב, סרטונים שהועלו וסוד החתימה נשמרים ב-volumes בעלי שם. `down -v` מוחק אותם; [פריסה](deployment.md) מסביר כיצד לגבות אותם.
+הוראות לגיבוי ולשדרוג גרסה מופיעות ב[מדריך הפריסה](deployment.md).
 
 ## בשלב הבא
 

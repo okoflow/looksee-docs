@@ -8,31 +8,43 @@ Looksee는 환경 변수로 구성합니다. Docker Compose에서는 `compose.ya
 
 이 변수들은 스택 자체를 결정합니다. 이미지, 포트, 비밀번호, 리소스 제한입니다.
 
+### 네트워크와 이미지
+
 | 변수 | 기본값 | 의미 |
 | --- | --- | --- |
 | `WEBRTC_HOST_IP` | 필수 | 브라우저가 실시간 영상을 위해 MediaMTX에 접근하는 주소. 한 머신에서는 `127.0.0.1`, 서버에서는 LAN 주소. `RUNTIME_*` URL의 기본 호스트로도 쓰입니다. |
-| `POSTGRES_PASSWORD` | 필수 | 데이터베이스 비밀번호. |
-| `MTX_MEDIA_PASSWORD` | 필수 | MediaMTX 서비스 사용자의 비밀번호. API, 추론 서비스, MediaMTX가 공유합니다. 브라우저로는 전송되지 않습니다. |
-| `MTX_MEDIA_USER` | `media` | 읽기와 송출 권한이 있는 MediaMTX 서비스 사용자. |
-| `STORAGE_PASSWORD` | 필수 | 내장 비디오 저장소의 시크릿 키. 액세스 키는 `looksee`입니다. |
-| `STORAGE_PORT` | `9000` | 저장소 S3 API의 호스트 포트. `127.0.0.1`에 바인딩. |
+| `REGISTRY`, `TAG` | `looksee`, `latest` | 세 애플리케이션 이미지의 이름 접두사와 태그. |
+
+### 데이터베이스와 저장소
+
+| 변수 | 기본값 | 의미 |
+| --- | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_DB` | `looksee` | 데이터베이스 사용자와 이름. |
-| `POSTGRES_PORT` | `5432` | PostgreSQL의 호스트 포트. `127.0.0.1`에 바인딩. |
+| `POSTGRES_PASSWORD` | 필수 | 데이터베이스 비밀번호. |
 | `POSTGRES_VOLUME_NAME` | 프로젝트별 | 메이저 버전 업그레이드에 사용할 새 볼륨 이름. 기본값은 현재 Compose 프로젝트의 `postgres_data` 볼륨입니다. |
-| `REDIS_PORT` | `6379` | Valkey의 호스트 포트. `127.0.0.1`에 바인딩. |
 | `REDIS_MAXMEMORY` | `512mb` | Valkey 메모리 제한. 제거 정책은 `noeviction`. |
-| `MTX_RTSP_PORT` | `8554` | RTSP 포트. |
-| `MTX_WEBRTC_PORT` | `8889` | WebRTC 시그널링과 재생 포트. |
-| `MTX_WEBRTC_ICE_PORT` | `8189` | WebRTC 미디어 포트(UDP). |
+| `STORAGE_PASSWORD` | 필수 | 내장 비디오 저장소의 시크릿 키. 액세스 키는 `looksee`입니다. |
+
+### MediaMTX
+
+Compose는 아래 표의 MediaMTX 포트를 호스트에 공개합니다. `MTX_LOGLEVEL`과 `MTX_AUTHHTTPADDRESS`는 미디어 서버 설정입니다. Looksee API는 `MEDIAMTX_API_URL`로 제어 API에 접속하고 추론 서비스는 `MEDIAMTX_RTSP_URL`로 영상을 읽습니다.
+
+| 변수 | 기본값 | 의미 |
+| --- | --- | --- |
+| `MTX_MEDIA_USER` | `media` | 읽기와 송출 권한이 있는 MediaMTX 서비스 사용자. |
+| `MTX_MEDIA_PASSWORD` | 필수 | 추론 서비스가 사용하는 계정의 비밀번호입니다. MediaMTX가 인증을 요청할 때 API가 이 값을 확인합니다. |
 | `MTX_LOGLEVEL` | `info` | MediaMTX 로그 수준. |
 | `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | MediaMTX가 허가를 묻는 주소. API가 compose 밖에서 실행될 때만 바꿉니다. |
-| `API_PORT` | `8000` | API의 호스트 포트. |
-| `WEB_PORT` | `3000` | Studio의 호스트 포트. |
+
+### 모델과 추론
+
+| 변수 | 기본값 | 의미 |
+| --- | --- | --- |
+| `DEFAULT_MODEL_ID` | `dfine-s-coco` | 사용자 지정 시작 아카이브 안의 모델 디렉터리 이름입니다. |
 | `DEFAULT_MODEL_URL` | 릴리스 아카이브 | `models-init`가 받는 아카이브 URL. 빈 값은 자동 다운로드를 끕니다. |
 | `DEFAULT_MODEL_SHA256` | 릴리스 체크섬 | 아카이브 검증에 사용하는 SHA-256. 사용자 지정 URL과 함께 설정합니다. |
 | `INFERENCE_CPUS` | `4.0` | 추론 컨테이너의 CPU 제한. ONNX Runtime 스레드 수도 이에 맞춰 제한됩니다. |
 | `INFERENCE_MEMORY` | `4g` | 추론 컨테이너의 메모리 제한. |
-| `REGISTRY`, `TAG` | `looksee`, `latest` | 세 애플리케이션 이미지의 이름 접두사와 태그. |
 
 다른 서비스에도 제한이 있습니다. `api`는 CPU 2개와 1 GB, `postgres`는 CPU 2개와 2 GB, `mediamtx`는 CPU 2개와 1 GB, `storage`는 CPU 2개와 1 GB, `redis`는 CPU 1개와 768 MB, `studio`는 CPU 1개와 512 MB입니다. 바꾸려면 `compose.yaml`을 편집하거나 override 파일을 추가합니다.
 
@@ -93,28 +105,28 @@ Studio는 요청마다 서버에서 구성을 읽고 공개 부분을 브라우�
 
 ## 포트
 
-| 포트       | 서비스   | 바인딩          | 용도                   |
-| ---------- | -------- | --------------- | ---------------------- |
-| `3000`     | studio   | 모든 인터페이스 | 웹 인터페이스          |
-| `8000`     | api      | 모든 인터페이스 | HTTP API와 WebSocket   |
-| `8554`     | mediamtx | 모든 인터페이스 | RTSP                   |
-| `8889`     | mediamtx | 모든 인터페이스 | WebRTC 시그널링과 재생 |
-| `8189/udp` | mediamtx | 모든 인터페이스 | WebRTC 미디어          |
-| `9997`     | mediamtx | `127.0.0.1`     | MediaMTX 제어 API      |
-| `9000`     | storage  | `127.0.0.1`     | 비디오 저장소의 S3 API |
-| `5432`     | postgres | `127.0.0.1`     | PostgreSQL             |
-| `6379`     | redis    | `127.0.0.1`     | Valkey                 |
+| 포트       | 서비스   | 바인딩          | 용도                   | 포트 변수 |
+| ---------- | -------- | --------------- | ---------------------- | --- |
+| `3000` | `studio` | 모든 인터페이스 | 웹 인터페이스 | `WEB_PORT` |
+| `8000` | `api` | 모든 인터페이스 | HTTP API와 WebSocket | `API_PORT` |
+| `8554` | `mediamtx` | 모든 인터페이스 | RTSP | `MTX_RTSP_PORT` |
+| `8889` | `mediamtx` | 모든 인터페이스 | WebRTC 시그널링과 재생 | `MTX_WEBRTC_PORT` |
+| `8189/udp` | `mediamtx` | 모든 인터페이스 | WebRTC 미디어 | `MTX_WEBRTC_ICE_PORT` |
+| `9997` | `mediamtx` | `127.0.0.1` | MediaMTX 제어 API | — |
+| `9000` | `storage` | `127.0.0.1` | 비디오 저장소의 S3 API | `STORAGE_PORT` |
+| `5432` | `postgres` | `127.0.0.1` | PostgreSQL | `POSTGRES_PORT` |
+| `6379` | `redis` | `127.0.0.1` | Valkey | `REDIS_PORT` |
 
 ## 볼륨
 
 | 볼륨               | 서비스         | 내용                                                      |
 | ------------------ | -------------- | --------------------------------------------------------- |
-| `postgres_data`    | postgres       | 워크플로, 카메라, 자격 증명, 알림, 사용자, 대기 중인 전달 |
-| `storage_data`     | storage        | File 카메라용으로 업로드한 비디오 파일                    |
-| `redis_data`       | redis          | 탐지 스트림과 명령 채널. 잃어도 안전함                    |
-| `api_snapshots`    | api            | 스냅샷 JPEG 파일                                          |
-| `api_keys`         | api            | 생성된 `secret.key`                                       |
+| `postgres_data` | `postgres` | 워크플로, 카메라, 자격 증명, 알림, 사용자, 대기 중인 전달 |
+| `storage_data` | `storage` | File 카메라용으로 업로드한 비디오 파일 |
+| `redis_data` | `redis` | 탐지 스트림과 명령 채널. 잃어도 안전함 |
+| `api_snapshots` | `api` | 스냅샷 JPEG 파일 |
+| `api_keys` | `api` | 생성된 `secret.key` |
 | `media-cache`      | api, mediamtx  | File 카메라용으로 캐시된 비디오 파일                      |
-| `./models`(바인드) | models-init, api, inference | 모델 번들. API는 쓰기, 추론 서비스는 읽기 권한을 가집니다. |
+| `./models`(바인드) | `models-init`, `api`, `inference` | 모델 번들. API는 쓰기, 추론 서비스는 읽기 권한을 가집니다. |
 
 `postgres_data`, `api_keys`, `storage_data`가 백업할 가치가 있는 상태를 담습니다. 시크릿이 없으면 저장된 자격 증명을 해독할 수 없고 모든 세션이 로그아웃됩니다. [배포](deployment.md#백업)에서 백업 절차를 설명합니다.

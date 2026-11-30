@@ -27,7 +27,7 @@
 
 ![스냅샷 썸네일이 표시된 Alerts 탭](../images/alerts.png)
 
-심각도는 Alert 노드에서 **info**, **warning**, **critical** 중 하나로 설정합니다. 알림의 **cooldown**(재알림 대기 시간)은 시간 창 안에서 카메라별 반복을 억제하며, `0`은 모든 이벤트를 기록합니다. 알림은 삭제할 때까지 남으므로, 장기간 운영하는 인스턴스는 `DELETE /alerts`로 때때로 정리해야 합니다.
+**Alert** 노드에서 심각도를 **info**, **warning**, **critical** 중 하나로 정합니다. **cooldown**은 카메라별 반복 알림을 억제합니다. `0`으로 설정하면 모든 이벤트를 기록합니다. 알림 보관 기간은 **Settings → Retention**에서 설정합니다.
 
 워크플로 페이지가 열려 있는 동안에는 새 알림과 카메라 오류가 Studio 모서리의 알림 메시지로도 표시됩니다.
 
@@ -45,4 +45,4 @@ Studio는 전달을 표시하지 않습니다. `GET /deliveries?status=failed`�
 
 ## 실시간 접근
 
-모니터가 보여 주는 모든 것은 카메라당 하나의 WebSocket인 `/ws/cameras/{camera_id}`에서 옵니다. 스크립트도 같은 스트림을 구독할 수 있으며, 메시지는 [API](api.md#websocket)에 문서화되어 있습니다.
+카메라별 WebSocket `/ws/cameras/{camera_id}`는 실시간 이벤트, 탐지 결과, 상태 업데이트를 전송합니다. 모니터는 `GET /alerts`로 알림 기록을 읽고 WebRTC로 영상을 재생합니다. [WebSocket 메시지](api.md#websocket)를 참고하세요.

@@ -31,10 +31,10 @@ cp .env.example .env
 
 ```bash
 docker compose up -d --build
-docker compose ps
+docker compose ps -a
 ```
 
-Первая сборка скачивает базовые образы и пакеты Python и Node и занимает несколько минут. Когда стек готов, `docker compose ps` показывает каждый сервис как `healthy`: `storage`, `postgres`, `redis`, `mediamtx`, `api`, `inference` и `studio`. Одноразовые сервисы `models-init`, `storage-init`, `api-migrate` и `media-cache-init` завершаются, когда выполнят свою работу.
+Постоянные сервисы должны работать, а их проверки состояния — проходить. Сервисы `models-init`, `storage-init`, `api-migrate` и `media-cache-init` должны завершиться с кодом 0.
 
 ## Создание учётной записи владельца
 
@@ -50,26 +50,7 @@ docker compose ps
 
 ## Добавление модели детекции
 
-На новой установке Compose скачивает **General objects (COCO)** — детектор D-FINE-S на 80 классов. Он появится в разделе **Models** в Studio. Если машина была без интернета, владелец может нажать **Download**. Чтобы использовать свою модель, поместите два её файла в каталог внутри `models/`.
-
-```text
-models/
-└── ppe-helmets/
-    ├── manifest.json
-    └── model.onnx
-```
-
-`model.onnx` — модель D-FINE, экспортированная в ONNX. `manifest.json` задаёт имя модели и её классы:
-
-```json
-{
-  "name": "Safety gear (PPE)",
-  "labels": ["head", "helmet", "vest"],
-  "recommended_confidence_threshold": 0.4
-}
-```
-
-API обнаруживает новый пакет при следующем запросе. Каждая метка становится типом события, например `HELMET_DETECTED`. Формат манифеста и экспорт описаны в разделе [Модели](models.md).
+Откройте **Models** в Studio и проверьте, что установлена **General objects (COCO)**. Это D-FINE-S для обнаружения 80 классов объектов. Если при первом запуске интернета не было, владелец может нажать **Download**. Для своего детектора следуйте [инструкции по установке моделей](models.md).
 
 ## Проверка стека
 
@@ -86,11 +67,9 @@ API отвечает `{"status":"ok"}`. Интерактивная докуме�
 docker compose logs -f studio api inference mediamtx   # follow logs
 docker compose stop                                    # stop, keep data
 docker compose up -d                                   # start again
-git pull && docker compose up -d --build               # перед сменой основной версии см. deployment.md
-docker compose down -v                                 # remove everything, including data
 ```
 
-Рабочие процессы, камеры, учётные данные, оповещения, снимки, загруженные видео и секрет подписи хранятся в именованных томах. `down -v` удаляет их; раздел [Развёртывание](deployment.md) объясняет, как делать их резервные копии.
+Резервное копирование и порядок обновления описаны в [руководстве по развёртыванию](deployment.md).
 
 ## Дальше
 

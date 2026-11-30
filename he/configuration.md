@@ -8,31 +8,43 @@ Looksee מוגדרת באמצעות משתני סביבה. עם Docker Compose �
 
 משתנים אלה מעצבים את הסטאק עצמו: אימג'ים, פורטים, סיסמאות ומגבלות משאבים.
 
+### רשת ואימג׳ים
+
 | משתנה | ברירת מחדל | משמעות |
 | --- | --- | --- |
 | `WEBRTC_HOST_IP` | נדרש | הכתובת שדפדפנים משתמשים בה כדי להגיע ל-MediaMTX לווידאו חי: `127.0.0.1` על מכונה אחת, כתובת ה-LAN על שרת. גם המארח שבברירת המחדל בכתובות `RUNTIME_*`. |
-| `POSTGRES_PASSWORD` | נדרש | סיסמת מסד הנתונים. |
-| `MTX_MEDIA_PASSWORD` | נדרש | סיסמת משתמש השירות של MediaMTX, משותפת ל-API, לשירות ההסקה ול-MediaMTX. לעולם אינה נשלחת לדפדפנים. |
-| `MTX_MEDIA_USER` | `media` | משתמש השירות של MediaMTX עם הרשאות קריאה ופרסום. |
-| `STORAGE_PASSWORD` | נדרש | המפתח הסודי של אחסון הווידאו המובנה; מפתח הגישה הוא `looksee`. |
-| `STORAGE_PORT` | `9000` | פורט המארח של ה-S3 API של האחסון, מאוגד ל-`127.0.0.1`. |
+| `REGISTRY`, `TAG` | `looksee`, `latest` | קידומת שם האימג' והתג של שלושת אימג'י היישום. |
+
+### מסד נתונים ואחסון
+
+| משתנה | ברירת מחדל | משמעות |
+| --- | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_DB` | `looksee` | משתמש ושם מסד הנתונים. |
-| `POSTGRES_PORT` | `5432` | פורט המארח של PostgreSQL, מאוגד ל-`127.0.0.1`. |
+| `POSTGRES_PASSWORD` | נדרש | סיסמת מסד הנתונים. |
 | `POSTGRES_VOLUME_NAME` | לפי הפרויקט | שם volume חדש לשדרוג גרסה ראשית. ברירת המחדל היא ה-volume‏ `postgres_data` של פרויקט Compose הנוכחי. |
-| `REDIS_PORT` | `6379` | פורט המארח של Valkey, מאוגד ל-`127.0.0.1`. |
 | `REDIS_MAXMEMORY` | `512mb` | מגבלת הזיכרון של Valkey; מדיניות הפינוי היא `noeviction`. |
-| `MTX_RTSP_PORT` | `8554` | פורט RTSP. |
-| `MTX_WEBRTC_PORT` | `8889` | פורט האיתות והניגון של WebRTC. |
-| `MTX_WEBRTC_ICE_PORT` | `8189` | פורט המדיה של WebRTC (UDP). |
+| `STORAGE_PASSWORD` | נדרש | המפתח הסודי של אחסון הווידאו המובנה; מפתח הגישה הוא `looksee`. |
+
+### MediaMTX
+
+Compose מפרסם את הפורטים של MediaMTX המפורטים בהמשך. המשתנים `MTX_LOGLEVEL` ו-`MTX_AUTHHTTPADDRESS` מגדירים את שרת המדיה. ה-API של Looksee פונה לממשק הבקרה דרך `MEDIAMTX_API_URL`, ושירות ההסקה קורא וידאו דרך `MEDIAMTX_RTSP_URL`.
+
+| משתנה | ברירת מחדל | משמעות |
+| --- | --- | --- |
+| `MTX_MEDIA_USER` | `media` | משתמש השירות של MediaMTX עם הרשאות קריאה ופרסום. |
+| `MTX_MEDIA_PASSWORD` | נדרש | סיסמת חשבון השירות המשמש את שירות ההסקה. ה-API בודק אותה כש-MediaMTX שולח בקשת הרשאה. |
 | `MTX_LOGLEVEL` | `info` | רמת הלוג של MediaMTX. |
 | `MTX_AUTHHTTPADDRESS` | `http://api:8000/internal/media/auth` | היכן MediaMTX מבקש אישור. שנו רק כשה-API רץ מחוץ ל-compose. |
-| `API_PORT` | `8000` | פורט המארח של ה-API. |
-| `WEB_PORT` | `3000` | פורט המארח של Studio. |
+
+### מודלים והסקה
+
+| משתנה | ברירת מחדל | משמעות |
+| --- | --- | --- |
+| `DEFAULT_MODEL_ID` | `dfine-s-coco` | שם תיקיית המודל בתוך ארכיון מותאם אישית. |
 | `DEFAULT_MODEL_URL` | ארכיון המהדורה | כתובת הארכיון עבור `models-init`. ערך ריק מבטל הורדה אוטומטית. |
 | `DEFAULT_MODEL_SHA256` | ערך מהמהדורה | ערך SHA-256 הצפוי של הארכיון. הגדירו אותו אם אתם מספקים כתובת משלכם. |
 | `INFERENCE_CPUS` | `4.0` | מגבלת ה-CPU של קונטיינר ההסקה; מגבילה גם את מספר החוטים של ONNX Runtime. |
 | `INFERENCE_MEMORY` | `4g` | מגבלת הזיכרון של קונטיינר ההסקה. |
-| `REGISTRY`, `TAG` | `looksee`, `latest` | קידומת שם האימג' והתג של שלושת אימג'י היישום. |
 
 גם שאר השירותים מוגבלים: `api` 2 מעבדים ו-1 GB, `postgres` 2 מעבדים ו-2 GB, `mediamtx` 2 מעבדים ו-1 GB, `storage` 2 מעבדים ו-1 GB, `redis` מעבד אחד ו-768 MB, `studio` מעבד אחד ו-512 MB. ערכו את `compose.yaml` או הוסיפו קובץ override כדי לשנותם.
 
@@ -93,28 +105,28 @@ Studio קורא את התצורה שלו בשרת בכל בקשה ומעביר �
 
 ## פורטים
 
-| פורט       | שירות    | מאוגד ל-    | מטרה                      |
-| ---------- | -------- | ----------- | ------------------------- |
-| `3000`     | studio   | כל הממשקים  | ממשק web                  |
-| `8000`     | api      | כל הממשקים  | HTTP API ו-WebSocket      |
-| `8554`     | mediamtx | כל הממשקים  | RTSP                      |
-| `8889`     | mediamtx | כל הממשקים  | איתות וניגון WebRTC       |
-| `8189/udp` | mediamtx | כל הממשקים  | מדיה של WebRTC            |
-| `9997`     | mediamtx | `127.0.0.1` | API הבקרה של MediaMTX     |
-| `9000`     | storage  | `127.0.0.1` | ה-S3 API של אחסון הווידאו |
-| `5432`     | postgres | `127.0.0.1` | PostgreSQL                |
-| `6379`     | redis    | `127.0.0.1` | Valkey                    |
+| פורט       | שירות    | מאוגד ל-    | מטרה                      | משתנה הפורט |
+| ---------- | -------- | ----------- | ------------------------- | --- |
+| `3000` | `studio` | כל הממשקים | ממשק web | `WEB_PORT` |
+| `8000` | `api` | כל הממשקים | HTTP API ו-WebSocket | `API_PORT` |
+| `8554` | `mediamtx` | כל הממשקים | RTSP | `MTX_RTSP_PORT` |
+| `8889` | `mediamtx` | כל הממשקים | איתות וניגון WebRTC | `MTX_WEBRTC_PORT` |
+| `8189/udp` | `mediamtx` | כל הממשקים | מדיה של WebRTC | `MTX_WEBRTC_ICE_PORT` |
+| `9997` | `mediamtx` | `127.0.0.1` | API הבקרה של MediaMTX | — |
+| `9000` | `storage` | `127.0.0.1` | ה-S3 API של אחסון הווידאו | `STORAGE_PORT` |
+| `5432` | `postgres` | `127.0.0.1` | PostgreSQL | `POSTGRES_PORT` |
+| `6379` | `redis` | `127.0.0.1` | Valkey | `REDIS_PORT` |
 
 ## Volumes
 
 | Volume            | שירות          | תוכן                                                            |
 | ----------------- | -------------- | --------------------------------------------------------------- |
-| `postgres_data`   | postgres       | תהליכי עבודה, מצלמות, אישורי גישה, התראות, משתמשים, הודעות בתור |
-| `storage_data`    | storage        | קובצי וידאו שהועלו למצלמות File                                 |
-| `redis_data`      | redis          | זרם הזיהויים וערוצי הפקודות; אפשר לאבד בבטחה                    |
-| `api_snapshots`   | api            | קובצי JPEG של תמונות מצב                                        |
-| `api_keys`        | api            | הקובץ `secret.key` שנוצר                                        |
+| `postgres_data` | `postgres` | תהליכי עבודה, מצלמות, אישורי גישה, התראות, משתמשים, הודעות בתור |
+| `storage_data` | `storage` | קובצי וידאו שהועלו למצלמות File |
+| `redis_data` | `redis` | זרם הזיהויים וערוצי הפקודות; אפשר לאבד בבטחה |
+| `api_snapshots` | `api` | קובצי JPEG של תמונות מצב |
+| `api_keys` | `api` | הקובץ `secret.key` שנוצר |
 | `media-cache`     | api, mediamtx  | קובצי וידאו במטמון למצלמות File                                 |
-| `./models` (bind) | models-init, api, inference | חבילות מודלים. ה-API כותב ושירות ההסקה קורא. |
+| `./models` (bind) | `models-init`, `api`, `inference` | חבילות מודלים. ה-API כותב ושירות ההסקה קורא. |
 
 `postgres_data`, `api_keys` ו-`storage_data` מחזיקים את המצב שכדאי לגבות; בלי הסוד, אי אפשר לפענח אישורי גישה שמורים וכל סשן מנותק. [פריסה](deployment.md#גיבויים) מתאר שגרת גיבוי.
